@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
+import { getErrorMessage } from '../lib/format';
 import { deriveYearFromRoll, normalizeRollNumber, profileSchema, type ProfileFormValues } from '../lib/validation';
 import { completeStudentProfile, fetchDepartments, fetchSections } from '../services/api';
 import type { AcademicDepartment, AcademicSection } from '../types/database';
@@ -37,8 +38,8 @@ export function CompleteProfilePage() {
     defaultValues: {
       full_name: profile?.full_name ?? googleName,
       roll_number: profile?.roll_number ?? '',
-      department_code: profile?.department_code ?? 'CSE',
-      section_code: profile?.section_code ?? 'A',
+      department_code: profile?.department_code ?? '',
+      section_code: profile?.section_code ?? '',
     },
   });
 
@@ -84,28 +85,17 @@ export function CompleteProfilePage() {
       await refreshUserState();
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Unable to save profile.');
+      setSubmitError(getErrorMessage(err, 'Unable to save your profile. Please check your details.'));
     }
   };
 
   return (
     <PortalLayout>
-      <div className="portal-card" style={{ maxWidth: 640, marginInline: 'auto' }}>
-        <span className="status-badge badge-pending">Step 1 of 1 &bull; Academic Profile</span>
-        <h1
-          style={{
-            margin: '0.65rem 0 0.35rem',
-            fontFamily: 'var(--font-serif)',
-            fontWeight: 400,
-            fontSize: '2.2rem',
-            color: 'var(--ink-primary)',
-          }}
-        >
-          Complete your student profile
-        </h1>
-        <p className="field-hint" style={{ fontSize: '0.92rem', marginBottom: '1rem' }}>
-          Only verified 2nd Year (<code>25...</code>) and 3rd Year (<code>24...</code>) Mepco students may
-          create or join hackathon teams.
+      <div className="onboarding-shell">
+        <span className="status-badge badge-pending">Quick Onboarding</span>
+        <h1 className="onboarding-title">Set up your student card</h1>
+        <p className="field-hint" style={{ fontSize: '0.88rem' }}>
+          Open to 2nd Year (<code>25...</code>) and 3rd Year (<code>24...</code>) Mepco students.
         </p>
 
         <div className="onboarding-google-badge">
@@ -113,14 +103,9 @@ export function CompleteProfilePage() {
             <img src={googleAvatar} alt="" className="onboarding-avatar" referrerPolicy="no-referrer" />
           )}
           <div>
-            <strong>{googleName || 'Verified Mepco Student'}</strong>
+            <strong>{googleName || 'Mepco Student'}</strong>
             <span>{user?.email ?? ''}</span>
           </div>
-        </div>
-
-        <div className="alert-banner alert-info">
-          <strong>Identity Verification:</strong> When an official college eligibility roster is imported,
-          your roll number is verified directly against your <code>@mepcoeng.ac.in</code> record.
         </div>
 
         {submitError && (
@@ -130,69 +115,55 @@ export function CompleteProfilePage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <div className="field-group">
-            <label htmlFor="profile-email" className="field-label">
-              Verified College Email (Google)
-            </label>
-            <input
-              id="profile-email"
-              type="email"
-              className="field-input"
-              value={user?.email ?? ''}
-              readOnly
-            />
+          <div className="onboarding-two-col">
+            <div className="field-group">
+              <label htmlFor="profile-name" className="field-label">
+                Full Name
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                className="field-input"
+                placeholder="e.g., Abishek V H"
+                {...register('full_name')}
+              />
+              {errors.full_name && <span className="field-error">{errors.full_name.message}</span>}
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="profile-roll" className="field-label">
+                Roll Number
+                {derivedYear && (
+                  <span className="year-pill-detected">
+                    {derivedYear === 3 ? '3rd Year' : '2nd Year'}
+                  </span>
+                )}
+              </label>
+              <input
+                id="profile-roll"
+                type="text"
+                className="field-input"
+                placeholder="e.g., 24BCS161 or 25ECE042"
+                {...register('roll_number', {
+                  onChange: (e) => {
+                    setValue('roll_number', normalizeRollNumber(e.target.value), { shouldValidate: true });
+                  },
+                })}
+              />
+              {errors.roll_number && <span className="field-error">{errors.roll_number.message}</span>}
+            </div>
           </div>
 
-          <div className="field-group">
-            <label htmlFor="profile-name" className="field-label">
-              Full Name
-            </label>
-            <input
-              id="profile-name"
-              type="text"
-              className="field-input"
-              placeholder="e.g., Aaravinth S"
-              {...register('full_name')}
-            />
-            {errors.full_name && <span className="field-error">{errors.full_name.message}</span>}
-          </div>
-
-          <div className="field-group">
-            <label htmlFor="profile-roll" className="field-label">
-              Roll Number
-            </label>
-            <input
-              id="profile-roll"
-              type="text"
-              className="field-input"
-              placeholder="e.g., 24CS042 or 25ECE18"
-              {...register('roll_number', {
-                onChange: (e) => {
-                  setValue('roll_number', normalizeRollNumber(e.target.value), { shouldValidate: true });
-                },
-              })}
-            />
-            <span className="field-hint">
-              Uppercase alphanumeric starting with <code>24</code> (3rd Year) or <code>25</code> (2nd Year).
-              {derivedYear && (
-                <>
-                  {' '}
-                  &bull; Detected: <strong>{derivedYear} Year</strong>
-                </>
-              )}
-            </span>
-            {errors.roll_number && <span className="field-error">{errors.roll_number.message}</span>}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '1rem' }}>
+          <div className="onboarding-two-col">
             <div className="field-group">
               <label htmlFor="profile-dept" className="field-label">
                 Department
               </label>
               <select id="profile-dept" className="field-select" {...register('department_code')}>
+                <option value="">Select department</option>
                 {departments.map((dept) => (
                   <option key={dept.code} value={dept.code}>
-                    {dept.code} &mdash; {dept.name}
+                    {dept.code} — {dept.name}
                   </option>
                 ))}
               </select>
@@ -206,6 +177,7 @@ export function CompleteProfilePage() {
                 Section
               </label>
               <select id="profile-section" className="field-select" {...register('section_code')}>
+                <option value="">Select section</option>
                 {sections.map((sec) => (
                   <option key={sec.code} value={sec.code}>
                     Section {sec.code}
@@ -219,7 +191,7 @@ export function CompleteProfilePage() {
           </div>
 
           <button type="submit" className="btn-primary-blue btn-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving Academic Profile...' : 'Save & Continue to Dashboard'}
+            {isSubmitting ? 'Saving Profile...' : 'Continue to Workspace'}
           </button>
         </form>
       </div>

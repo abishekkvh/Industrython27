@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import {
   deriveYearFromRoll,
   emailSchema,
@@ -81,5 +82,23 @@ describe('Roll Number & Year Derivation', () => {
   it('validates team name length', () => {
     expect(teamNameSchema.safeParse({ team_name: 'Quantum Builders' }).success).toBe(true);
     expect(teamNameSchema.safeParse({ team_name: 'AB' }).success).toBe(false);
+  });
+
+  it('extracts messages from Supabase PostgrestError plain objects and checks registration window accurately', () => {
+    expect(
+      getErrorMessage({ code: 'P0001', message: 'Registration window is currently closed.' }, 'Fallback')
+    ).toBe('Registration window is currently closed.');
+
+    expect(
+      isRegistrationWindowOpen({
+        id: 1,
+        event_name: 'MEPCO INDUSTRYTHON 2027',
+        event_date: '2027-02-20',
+        registration_enabled: false,
+        registration_opens_at: null,
+        registration_closes_at: null,
+        updated_at: '',
+      }).open
+    ).toBe(false);
   });
 });

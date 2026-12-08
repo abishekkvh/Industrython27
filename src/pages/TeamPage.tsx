@@ -4,6 +4,7 @@ import { PortalLayout } from '../components/layout/PortalLayout';
 import { TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS } from '../data/problems';
+import { getErrorMessage } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { normalizeRollNumber, rollNumberSchema } from '../lib/validation';
 import {
@@ -93,7 +94,7 @@ export function TeamPage() {
         setPreview(result);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to look up student.');
+      setErrorMsg(getErrorMessage(err, 'Unable to look up student.'));
     } finally {
       setLookingUp(false);
     }
@@ -111,7 +112,7 @@ export function TeamPage() {
       setPreview(null);
       setRollQuery('');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send invitation.');
+      setErrorMsg(getErrorMessage(err, 'Unable to send invitation.'));
     } finally {
       setSendingInvite(false);
     }
@@ -125,7 +126,7 @@ export function TeamPage() {
       await refreshUserState();
       setInfoMsg('Invitation cancelled.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to cancel invitation.');
+      setErrorMsg(getErrorMessage(err, 'Unable to cancel invitation.'));
     } finally {
       setBusyAction(null);
     }
@@ -139,7 +140,7 @@ export function TeamPage() {
       await refreshUserState();
       setInfoMsg(`Removed ${name} from the team.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to remove member.');
+      setErrorMsg(getErrorMessage(err, 'Unable to remove member.'));
     } finally {
       setBusyAction(null);
     }
@@ -153,7 +154,7 @@ export function TeamPage() {
       await refreshUserState();
       setInfoMsg(`Transferred team leadership to ${name}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to transfer leadership.');
+      setErrorMsg(getErrorMessage(err, 'Unable to transfer leadership.'));
     } finally {
       setBusyAction(null);
     }
@@ -166,7 +167,7 @@ export function TeamPage() {
       await leaveTeam(team.id);
       await refreshUserState();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to leave team.');
+      setErrorMsg(getErrorMessage(err, 'Unable to leave team.'));
     } finally {
       setBusyAction(null);
     }
@@ -181,7 +182,7 @@ export function TeamPage() {
       await refreshUserState();
       setInfoMsg('Problem statement updated.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to update problem statement.');
+      setErrorMsg(getErrorMessage(err, 'Unable to update problem statement.'));
     } finally {
       setBusyAction(null);
     }
@@ -209,7 +210,7 @@ export function TeamPage() {
       setChangeReason('');
       setInfoMsg('Change request submitted for admin review.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit change request.');
+      setErrorMsg(getErrorMessage(err, 'Unable to submit change request.'));
     } finally {
       setSubmittingChange(false);
     }
@@ -275,16 +276,28 @@ export function TeamPage() {
           <div className="member-list">
             {members.map((m) => {
               const memberIsLeader = m.student_id === team.leader_id;
+              const initials = m.full_name
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() ?? '')
+                .join('');
               return (
                 <div key={m.id} className="member-row">
-                  <div className="member-info">
-                    <strong>
-                      {m.full_name} {memberIsLeader ? '· Leader' : ''}
-                    </strong>
-                    <span>
-                      {m.roll_number} &bull; {m.department_code} &bull; {m.year_of_study} Year
-                      {m.section_code ? ` · Sec ${m.section_code}` : ''}
+                  <div className="member-info-with-avatar">
+                    <span className="member-avatar-circle" aria-hidden="true">
+                      {initials || 'M'}
                     </span>
+                    <div className="member-info">
+                      <strong>
+                        {m.full_name} {memberIsLeader ? '· Leader' : ''}
+                      </strong>
+                      <span>
+                        {m.roll_number} &bull; {m.department_code} &bull;{' '}
+                        {m.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+                        {m.section_code ? ` · Sec ${m.section_code}` : ''}
+                      </span>
+                    </div>
                   </div>
 
                   {isLeader && isDraft && !memberIsLeader && (
@@ -310,6 +323,22 @@ export function TeamPage() {
                 </div>
               );
             })}
+
+            {isDraft &&
+              Array.from({ length: Math.max(0, TEAM_RULES.maxConfirmedMembers - members.length) }).map(
+                (_, idx) => {
+                  const slotNum = members.length + idx + 1;
+                  const isRequired = slotNum <= TEAM_RULES.minConfirmedMembers;
+                  return (
+                    <div key={`empty-slot-${slotNum}`} className="member-slot-empty">
+                      <span>Open Slot {slotNum} of {TEAM_RULES.maxConfirmedMembers}</span>
+                      <span className={`status-badge ${isRequired ? 'badge-draft' : 'badge-pending'}`}>
+                        {isRequired ? 'Required' : 'Optional'}
+                      </span>
+                    </div>
+                  );
+                }
+              )}
           </div>
         </div>
 

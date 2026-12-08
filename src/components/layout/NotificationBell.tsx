@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { formatISTDateTime } from '../../lib/format';
+import { formatISTDateTime, getErrorMessage } from '../../lib/format';
 import { respondTeamInvitation } from '../../services/api';
 import type { AppNotification, NotificationType } from '../../types/database';
 
@@ -74,7 +74,7 @@ export function NotificationBell() {
       }
       await refreshUserState();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to respond to invitation.');
+      setActionError(getErrorMessage(err, 'Unable to respond to invitation.'));
     } finally {
       setBusyId(null);
     }

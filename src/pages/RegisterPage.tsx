@@ -4,7 +4,7 @@ import { PortalLayout } from '../components/layout/PortalLayout';
 import { TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS } from '../data/problems';
-import { formatISTDateTime, isRegistrationWindowOpen } from '../lib/format';
+import { getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { fetchProblemStatements, submitFinalRegistration } from '../services/api';
 import type { ProblemStatement } from '../types/database';
@@ -56,7 +56,8 @@ export function RegisterPage() {
   }
 
   const isLeader = Boolean(profile && team.leader_id === profile.id);
-  const regOpen = isRegistrationWindowOpen(eventSettings);
+  const regStatus = isRegistrationWindowOpen(eventSettings);
+  const regOpen = regStatus.open;
   const memberCountValid =
     members.length >= TEAM_RULES.minConfirmedMembers &&
     members.length <= TEAM_RULES.maxConfirmedMembers;
@@ -81,7 +82,7 @@ export function RegisterPage() {
       await refreshUserState();
       navigate('/registration-success', { replace: true });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to complete registration.');
+      setErrorMsg(getErrorMessage(err, 'Unable to complete registration.'));
     } finally {
       setSubmitting(false);
     }
@@ -112,10 +113,7 @@ export function RegisterPage() {
 
       {!regOpen && (
         <div className="alert-banner alert-warning" role="status">
-          Registration is currently closed by the organizing committee.
-          {eventSettings?.registration_opens_at
-            ? ` Opens: ${formatISTDateTime(eventSettings.registration_opens_at)} IST.`
-            : ''}
+          {regStatus.reason}
         </div>
       )}
 

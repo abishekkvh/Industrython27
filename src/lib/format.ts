@@ -1,6 +1,31 @@
 import { EVENT_INFO } from '../config/constants';
 import type { EventSettings, ProblemStatement, Team, TeamMemberView } from '../types/database';
 
+export function getErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  let raw = '';
+  if (err instanceof Error) {
+    raw = err.message;
+  } else if (typeof err === 'object' && err !== null && 'message' in err) {
+    raw = String((err as { message: unknown }).message ?? '');
+  } else if (typeof err === 'string') {
+    raw = err;
+  }
+
+  const msg = raw.trim();
+  if (!msg) return fallback;
+
+  if (msg.includes('teams_team_name') || msg.toLowerCase().includes('unique constraint') && msg.toLowerCase().includes('team_name')) {
+    return 'A team with this name already exists. Please choose a different team name.';
+  }
+  if (msg.includes('student_profiles_roll_number')) {
+    return 'This roll number is already registered with another student account.';
+  }
+  if (msg.includes('team_invitations_team_id_invited_student_id')) {
+    return 'This student already has a pending invitation from your team.';
+  }
+  return msg;
+}
+
 export function formatISTDateTime(isoString: string | null | undefined): string {
   if (!isoString) return 'Not configured';
   const date = new Date(isoString);

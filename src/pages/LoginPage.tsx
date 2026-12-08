@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { EVENT_INFO } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
+import { getErrorMessage } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { signInWithGoogle } from '../services/api';
 
@@ -29,17 +30,59 @@ export function LoginPage() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to start Google sign-in. Please try again.'
-      );
+      setErrorMsg(getErrorMessage(err, 'Unable to start Google sign-in. Please try again.'));
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="auth-split-page">
-      <aside className="auth-sky-panel">
-        <Link to="/" className="brand-wordmark" aria-label="Back to MEPCO INDUSTRYTHON 2027 Home">
+    <div className="auth-sky-shell">
+      <div className="sky-grain-overlay" aria-hidden="true" />
+
+      {/* Atmospheric Clouds & Paper Plane */}
+      <div className="hero-decor" aria-hidden="true">
+        <svg className="cloud cloud-left" viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M-20 42C18 18 74 28 96 68C124 54 166 64 184 94C212 92 246 112 246 144C246 176 218 202 182 204C158 228 104 236 62 218C26 238 -18 220 -20 184V42Z"
+            fill="url(#authCloudGradL)"
+          />
+          <defs>
+            <linearGradient id="authCloudGradL" x1="80" y1="30" x2="110" y2="230" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="70%" stopColor="#F2F7FF" />
+              <stop offset="100%" stopColor="#C8E0FF" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <svg className="cloud cloud-right" viewBox="0 0 440 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M460 110C418 82 362 92 332 130C298 116 254 132 240 166C200 170 168 200 176 234C182 260 218 274 262 272H460V110Z"
+            fill="url(#authCloudGradR)"
+          />
+          <defs>
+            <linearGradient id="authCloudGradR" x1="320" y1="90" x2="320" y2="270" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="72%" stopColor="#EEF5FF" />
+              <stop offset="100%" stopColor="#CDE3FF" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div className="paper-plane plane-left">
+          <svg className="plane-trail" viewBox="0 0 180 90" fill="none">
+            <path d="M4 84C48 76 112 46 168 12" stroke="rgba(255,255,255,0.45)" strokeWidth="1.6" strokeDasharray="4 5" strokeLinecap="round" />
+          </svg>
+          <svg className="plane-svg" viewBox="0 0 88 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M84 18L4 36L28 42L84 18Z" fill="#FFFFFF" />
+            <path d="M84 18L28 42L36 53L48 44L84 18Z" fill="#D4E5FA" />
+            <path d="M84 18L48 44L64 49L84 18Z" fill="#F4F9FF" />
+          </svg>
+        </div>
+      </div>
+
+      <header className="auth-sky-topbar">
+        <Link to="/" className="auth-brand-lg" aria-label="Back to MEPCO INDUSTRYTHON 2027 Home">
           <span className="brand-icon" aria-hidden="true">
             <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
@@ -48,53 +91,33 @@ export function LoginPage() {
               />
             </svg>
           </span>
-          <span className="brand-text">
+          <span>
             <span className="brand-name">industrython</span>
             <span className="brand-year">&rsquo;27</span>
           </span>
         </Link>
 
-        <div className="auth-sky-content">
-          <span className="hero-pill">
-            {EVENT_INFO.eligibilityLabel} &bull; {EVENT_INFO.eventDateLabel}
+        <Link to="/" className="auth-back-pill">
+          &larr; Event Home
+        </Link>
+      </header>
+
+      <main className="auth-sky-stage">
+        <div className="auth-center-card">
+          <span className="auth-kicker-pill">
+            {EVENT_INFO.eligibilityLabel} &bull; {EVENT_INFO.eventDateShort}
           </span>
-          <h1 className="auth-sky-title">Sign in with your college Google account.</h1>
-          <p className="auth-sky-subtitle">
-            One-click Google authentication exclusively for <strong>@mepcoeng.ac.in</strong> students.
-            Form your 4&ndash;6 member team, choose an industry challenge, and track live invitations in-app.
+          <h1>Welcome aboard.</h1>
+          <p className="auth-center-sub">
+            Sign in with your official <strong>@mepcoeng.ac.in</strong> Google account to form your team
+            and join the 24-hour sprint.
           </p>
-
-          <div className="auth-illus-card">
-            <div>
-              <strong>Official College Google Account Only</strong>
-              <span>Personal Gmail accounts are automatically blocked at sign-in.</span>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.84)' }}>
-          {EVENT_INFO.institution}
-        </div>
-      </aside>
-
-      <main className="auth-form-panel">
-        <div className="auth-card">
-          <Link to="/" className="btn-soft" style={{ marginBottom: '0.85rem' }}>
-            &larr; Back to Event Home
-          </Link>
 
           {!isSupabaseConfigured && (
             <div className="alert-banner alert-warning" role="alert">
-              <strong>Supabase not configured:</strong> Set <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> in <code>.env</code> to enable Google OAuth.
+              Portal configuration is missing. Please check your environment settings.
             </div>
           )}
-
-          <h1>Student Sign In</h1>
-          <p className="auth-card-sub">
-            Choose your official <strong>@mepcoeng.ac.in</strong> Google Workspace account to continue to
-            the registration portal.
-          </p>
 
           {activeError && (
             <div className="alert-banner alert-error" role="alert">
@@ -126,15 +149,18 @@ export function LoginPage() {
                 d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
               />
             </svg>
-            <span>{submitting ? 'Redirecting to Google...' : 'Sign in with Google'}</span>
+            <span>{submitting ? 'Opening Google...' : 'Sign in with Google'}</span>
           </button>
 
-          <div className="alert-banner alert-info" style={{ marginTop: '1.15rem', marginBottom: 0 }}>
-            <strong>Note:</strong> Only 2nd-year (<code>25...</code>) and 3rd-year (<code>24...</code>){' '}
-            students with a verified <code>@mepcoeng.ac.in</code> Google account are eligible.
-          </div>
+          <p className="auth-domain-note">
+            Personal Gmail accounts are automatically declined.
+          </p>
         </div>
       </main>
+
+      <footer className="auth-sky-footer">
+        {EVENT_INFO.institution}
+      </footer>
     </div>
   );
 }
