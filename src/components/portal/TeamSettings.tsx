@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { FloatingPanel } from '../shared/FloatingPanel';
+import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage, isRegistrationWindowOpen } from '../../lib/format';
 import { teamNameSchema } from '../../lib/validation';
@@ -16,13 +17,7 @@ export function TeamSettings() {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [menu]);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   if (!team || team.status !== 'draft') return null;
   const leader = team.leader_id === profile?.id;
   const editable = isRegistrationWindowOpen(eventSettings).open;
@@ -48,21 +43,13 @@ export function TeamSettings() {
     finally { inFlight.current = false; setBusy(false); }
   };
   const titles: Record<Action, string> = { rename: 'Rename team', manage: 'Manage members', transfer: 'Transfer leadership', leave: 'Leave team', delete: 'Delete draft team' };
-  return <div className="team-settings" ref={menuRef} onKeyDown={e => {
-    if (e.key === 'Escape') { setMenu(false); menuRef.current?.querySelector<HTMLButtonElement>('.settings-trigger')?.focus(); }
-    if (menu && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault(); const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
-      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
-      buttons[next]?.focus();
-    }
-  }}>
-    <button type="button" className="btn-soft settings-trigger" aria-label="Team settings" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>•••</button>
-    {menu && <div className="settings-menu" role="menu" aria-label="Team settings">
+  return <div className="team-settings">
+    <button type="button" ref={triggerRef} className="btn-soft settings-trigger" aria-label="Team settings" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+    {menu && <FloatingPanel anchor={triggerRef} className="settings-menu" role="menu" label="Team settings" onClose={() => setMenu(false)}>
       {!editable && <p className="field-hint">Registration window closed</p>}
       {leader ? (['rename', 'manage', 'transfer', 'delete'] as Action[]).map(a => <button key={a} role="menuitem" disabled={!editable || ((a === 'manage' || a === 'transfer') && others.length === 0)} onClick={() => open(a)}>{titles[a]}</button>)
         : <button role="menuitem" disabled={!editable} onClick={() => open('leave')}>Leave team</button>}
-    </div>}
+    </FloatingPanel>}
     {action && <WorkspaceDialog title={titles[action]} busy={busy} onClose={() => setAction(null)}>
       <form onSubmit={e => { e.preventDefault(); void run(); }}>
         {action === 'rename' && <label className="field-label">Team name<input className="field-input" value={name} maxLength={50} disabled={busy} onChange={e => setName(e.target.value)} required /></label>}

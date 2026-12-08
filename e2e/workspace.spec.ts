@@ -1,37 +1,5 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
-import { ALL_PROBLEMS } from '../src/data/problems';
-import { team, profile, settings, member } from '../src/test/fixtures';
-
-// All sessions and API responses below are synthetic. No live OAuth/Supabase requests.
-function fixture() { return { team: { ...team }, members: [1,2,3,4].map(member), deleted: false, finalCalls: 0 }; }
-type Fixture = ReturnType<typeof fixture>;
-async function setup(context: BrowserContext, state: Fixture, n = 1) {
-  const user = { id: `u${n}`, email: `student${n}@mepcoeng.ac.in`, aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-12-01T00:00:00Z', app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: `Student ${n}` }, created_at: '2026-12-01T00:00:00Z' };
-  const expiry = Math.floor(Date.now()/1000)+3600;
-  const token = [Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:user.id,exp:expiry,role:'authenticated'})).toString('base64url'),'fixture-signature'].join('.');
-  await context.addInitScript(({ user, token, expiry }) => localStorage.setItem('sb-127-auth-token', JSON.stringify({access_token: token, refresh_token:'fixture-refresh', token_type:'bearer', expires_at:expiry, expires_in:3600, user})), {user,token,expiry});
-  await context.route('http://127.0.0.1:54321/**', async route => {
-    const url = new URL(route.request().url());
-    const path = url.pathname.split('/').pop();
-    let data: unknown = [];
-    if (path==='event_settings') data=settings;
-    if (path==='student_profiles') data={...profile,id:user.id,email:user.email,full_name:`Student ${n}`,roll_number:`25T00${n}`};
-    if (path==='admin_users') data=null;
-    if (path==='team_members') data=state.deleted ? (url.searchParams.has('student_id') ? null : []) : url.searchParams.has('student_id') ? {team_id:'t1'} : state.members.map(m=>({...m,student_profiles:m}));
-    if (path==='teams') data=state.deleted ? null : state.team;
-    if (path==='problem_statements') data=ALL_PROBLEMS.map(p=>({...p,is_active:true}));
-    if (path==='submit_final_registration') { state.finalCalls++; state.team={...state.team,status:'registered',registered_at:new Date().toISOString()}; data=state.team; }
-    if (path==='disband_draft_team') { state.deleted=true; data=null; }
-    if (path==='rename_draft_team') { state.team.team_name=route.request().postDataJSON().p_team_name; data=state.team; }
-    await route.fulfill({json:data,headers:{'access-control-allow-origin':'*'}});
-  });
-  await context.routeWebSocket('ws://127.0.0.1:54321/**', ws => {
-    ws.onMessage(message => {
-      const incoming=JSON.parse(String(message));
-      if (incoming.event==='phx_join') ws.send(JSON.stringify({topic:incoming.topic,event:'phx_reply',ref:incoming.ref,payload:{status:'ok',response:{postgres_changes:[]}}}));
-    });
-  });
-}
+import { test, expect } from '@playwright/test';
+import { fixture, setup } from './fixtures';
 
 test('My Team replaces Register and completes final review in place', async ({page,context}, info) => {
   const state=fixture(); await setup(context,state);

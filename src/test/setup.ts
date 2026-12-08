@@ -38,3 +38,7 @@ if (typeof window !== 'undefined' && !('ResizeObserver' in window)) {
     value: MockResizeObserver,
   });
 }
+
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  Object.defineProperty(window, 'matchMedia', { writable: true, value: (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) });
+}

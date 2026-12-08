@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FloatingPanel } from '../shared/FloatingPanel';
 import { useAuth } from '../../context/AuthContext';
 import { formatISTDateTime, formatRelativeTime, getErrorMessage } from '../../lib/format';
 import { respondTeamInvitation } from '../../services/api';
@@ -40,25 +41,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const handleRespondFromNotif = async (
     notif: AppNotification,
@@ -82,7 +65,7 @@ export function NotificationBell() {
 
   const handleOpenNotif = async (notif: AppNotification) => {
     if (!notif.is_read) {
-      void markNotificationRead(notif.id);
+      void markNotificationRead(notif.id).catch(() => setActionError('Unable to mark notification read. Please retry.'));
     }
     if (notif.action_url) {
       setOpen(false);
@@ -91,10 +74,12 @@ export function NotificationBell() {
   };
 
   return (
-    <div className="notif-wrap" ref={containerRef}>
+    <div className="notif-wrap">
       <button
         type="button"
+        ref={triggerRef}
         className="notif-bell-btn"
+        aria-haspopup="dialog"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
@@ -109,17 +94,18 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="notif-panel" role="dialog" aria-label="Notifications">
+        <FloatingPanel anchor={triggerRef} className="notif-panel" label="Notifications" onClose={() => setOpen(false)}>
           <div className="notif-panel-head">
             <div>
               <strong>Notifications</strong>
               <span>{unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}</span>
             </div>
+            <button type="button" className="notif-close-btn btn-soft" aria-label="Close notifications" onClick={() => { setOpen(false); triggerRef.current?.focus(); }}>×</button>
             {unreadCount > 0 && (
               <button
                 type="button"
                 className="notif-mark-all-btn"
-                onClick={() => void markAllNotificationsRead()}
+                onClick={() => void markAllNotificationsRead().catch(() => setActionError('Unable to mark notifications read. Please retry.'))}
               >
                 Mark all read
               </button>
@@ -205,7 +191,7 @@ export function NotificationBell() {
                           <button
                             type="button"
                             className="notif-read-link"
-                            onClick={() => void markNotificationRead(notif.id)}
+                            onClick={() => void markNotificationRead(notif.id).catch(() => setActionError('Unable to mark notification read. Please retry.'))}
                           >
                             Mark read
                           </button>
@@ -217,7 +203,7 @@ export function NotificationBell() {
               })
             )}
           </div>
-        </div>
+        </FloatingPanel>
       )}
     </div>
   );

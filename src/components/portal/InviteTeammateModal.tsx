@@ -1,3 +1,4 @@
+import { useDialogViewport } from '../../hooks/useDialogViewport';
 import { useEffect, useRef, useState } from 'react';
 import { TEAM_RULES } from '../../config/constants';
 import { getErrorMessage } from '../../lib/format';
@@ -23,6 +24,7 @@ export function InviteTeammateModal({
   onClose,
 }: InviteTeammateModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogViewport(dialogRef, open);
   const [rollQuery, setRollQuery] = useState('');
   const [preview, setPreview] = useState<InviteePreview | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
@@ -110,10 +112,10 @@ export function InviteTeammateModal({
       aria-labelledby="invite-modal-title"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!sending && !lookingUp) onClose();
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === dialogRef.current) if (!sending && !lookingUp) onClose();
       }}
     >
       <div className="dialog-shell">
@@ -153,10 +155,14 @@ export function InviteTeammateModal({
             <label htmlFor="modal-invite-roll" className="field-label">
               Teammate Roll Number
             </label>
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <div className="invite-lookup-row">
               <input
                 id="modal-invite-roll"
                 type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={8}
                 className="field-input"
                 placeholder="e.g., 24BCS173 or 25ECE042"
                 value={rollQuery}

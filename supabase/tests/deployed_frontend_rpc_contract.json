@@ -1,0 +1,93 @@
+{
+  "deployment": "https://industrython27.vercel.app",
+  "sources": [
+    {
+      "url": "https://industrython27.vercel.app/assets/index-D5KtrjPQ.js",
+      "sha256": "84d015a023080805befbbe63db77123a3e8e33d401cfb6bce291ea1d64abe28e"
+    }
+  ],
+  "rpcCalls": {
+    "complete_student_profile": [
+      "p_full_name",
+      "p_roll_number",
+      "p_department_code",
+      "p_section_code",
+      "p_avatar_url"
+    ],
+    "get_my_incoming_invitations": [],
+    "get_team_invitations_with_details": [
+      "p_team_id"
+    ],
+    "create_team": [
+      "p_team_name"
+    ],
+    "lookup_student_by_roll": [
+      "p_roll_number"
+    ],
+    "send_team_invitation": [
+      "p_team_id",
+      "p_roll_number"
+    ],
+    "respond_team_invitation": [
+      "p_invitation_id",
+      "p_accept"
+    ],
+    "cancel_team_invitation": [
+      "p_invitation_id"
+    ],
+    "remove_team_member": [
+      "p_team_id",
+      "p_member_student_id"
+    ],
+    "leave_team": [
+      "p_team_id"
+    ],
+    "transfer_team_leadership": [
+      "p_team_id",
+      "p_new_leader_id"
+    ],
+    "select_team_problem_statement": [
+      "p_team_id",
+      "p_ps_id"
+    ],
+    "submit_final_registration": [
+      "p_team_id",
+      "p_declaration_text",
+      "p_cancel_pending_invites"
+    ],
+    "mark_notification_read": [
+      "p_notification_id"
+    ],
+    "mark_all_notifications_read": [],
+    "submit_change_request": [
+      "p_team_id",
+      "p_request_type",
+      "p_payload",
+      "p_reason"
+    ],
+    "admin_update_event_settings": [
+      "p_registration_enabled",
+      "p_opens_at",
+      "p_closes_at"
+    ],
+    "admin_review_change_request": [
+      "p_request_id",
+      "p_decision",
+      "p_admin_notes"
+    ],
+    "admin_toggle_problem_statement": [
+      "p_ps_id",
+      "p_is_active"
+    ],
+    "admin_set_student_suspended": [
+      "p_student_id",
+      "p_is_suspended"
+    ],
+    "admin_update_resource": [
+      "p_resource_key",
+      "p_public_url",
+      "p_storage_path",
+      "p_filename"
+    ]
+  }
+}

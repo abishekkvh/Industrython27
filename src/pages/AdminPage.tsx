@@ -335,7 +335,7 @@ export function AdminPage() {
           )}
 
           {activeTab === 'teams' && (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap" role="region" aria-label="Scrollable admin records" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -374,7 +374,7 @@ export function AdminPage() {
           )}
 
           {activeTab === 'students' && (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap" role="region" aria-label="Scrollable admin records" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>
@@ -649,7 +649,7 @@ export function AdminPage() {
           )}
 
           {activeTab === 'audit' && (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap" role="region" aria-label="Scrollable admin records" tabIndex={0}>
               <table className="admin-table">
                 <thead>
                   <tr>

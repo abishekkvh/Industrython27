@@ -62,6 +62,13 @@ describe('workspace hydration and recovery',()=>{
     await act(async()=>{second(bundle);});
     await waitFor(()=>expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew'));
   });
+  it('keeps an already hydrated workspace mounted during same-user auth refresh',async()=>{
+    render(<AuthProvider><Probe /></AuthProvider>);await waitFor(()=>expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew'));
+    let resolve!: (value:unknown)=>void;mock.bundle.mockImplementationOnce(()=>new Promise(r=>{resolve=r;}));
+    act(()=>mock.authChange?.('TOKEN_REFRESHED',{user:{id:'u1',email:profile.email}}));
+    await waitFor(()=>expect(mock.bundle).toHaveBeenCalledTimes(2));expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew');
+    await act(async()=>resolve({team,members:[member(1)],teamInvitations:[],incomingInvitations:[],changeRequests:[]}));
+  });
   it('does not mark notifications read after a failed write',async()=>{
     mock.markRead.mockRejectedValue(new Error('Write failed'));
     render(<AuthProvider><Probe /></AuthProvider>); await waitFor(()=>expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew'));

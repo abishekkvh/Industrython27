@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { NoTeamWorkspace } from '../components/portal/NoTeamWorkspace';
 import { ChangeRequestForm } from '../components/portal/ChangeRequestForm';
 import { FinalRegistration } from '../components/portal/FinalRegistration';
@@ -29,6 +30,7 @@ interface ActivityEvent {
 }
 
 export function TeamPage() {
+  const { hash } = useLocation();
   const { profile, eventSettings, team, members, teamInvitations, changeRequests, refreshUserState } =
     useAuth();
 
@@ -53,6 +55,13 @@ export function TeamPage() {
       active = false;
     };
   }, []);
+
+  const activeTeamId = team?.id;
+  useEffect(() => {
+    if (!activeTeamId || !['#registration', '#challenge'].includes(hash)) return;
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({block: 'start'}));
+    return () => cancelAnimationFrame(frame);
+  }, [hash, activeTeamId]);
 
   const activityFeed = useMemo<ActivityEvent[]>(() => {
     if (!team) return [];

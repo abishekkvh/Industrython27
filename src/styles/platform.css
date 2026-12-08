@@ -1858,3 +1858,156 @@
   .crew-slot-empty { padding: .8rem .4rem; min-block-size: 140px; }
   .crew-slot-empty strong { font-size: .8rem; }
 }
+
+/* Shared viewport-safe layers. Portals avoid header and card clipping contexts. */
+.floating-panel { inset-inline-end: auto; inset-block-end: auto; margin: 0; z-index: 120; max-inline-size: calc(100dvw - 24px); overflow-wrap: anywhere; }
+.profile-dropdown.floating-panel { overflow-y: auto; }
+.notif-panel.floating-panel { inline-size: min(400px, calc(100dvw - 24px)); }
+.notif-panel-head { gap: .5rem; flex-wrap: wrap; flex-shrink: 0; }
+.notif-panel-head > div { flex: 1; min-inline-size: 0; }
+.notif-close-btn { min-inline-size: 44px; min-block-size: 44px; padding: .3rem; order: 3; }
+.notif-list { min-block-size: 0; overscroll-behavior: contain; }
+.profile-dropdown-head strong, .profile-dropdown-head span, .profile-dropdown-meta { overflow-wrap: anywhere; word-break: normal; }
+.portal-mobile-menu-button { display: none; }
+.mobile-profile-summary { display: grid; gap: .35rem; padding: 1rem; border-radius: 16px; background: var(--surface-tint); overflow-wrap: anywhere; }
+.mobile-profile-summary strong { font-size: 1rem; }
+.mobile-profile-summary > span:not(.status-badge) { font-size: .82rem; color: var(--ink-secondary); }
+.mobile-portal-nav { display: grid; gap: .4rem; padding-block: 1rem; }
+.mobile-portal-nav a { min-block-size: 44px; padding: .8rem 1rem; }
+body:has(dialog[open]) { overflow-y: hidden; }
+.modal-dialog, .workspace-dialog { max-block-size: calc(var(--dialog-height, 100dvh) - 2rem); }
+.invite-lookup-row { display: flex; gap: .6rem; min-inline-size: 0; }
+.invite-lookup-row input { min-inline-size: 0; }
+.picker-cards-grid { grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); }
+.picker-cards-scroll { min-block-size: 0; overscroll-behavior: contain; }
+.settings-menu { inline-size: min(220px, calc(100dvw - 32px)); }
+
+@media (max-width: 1023px) {
+  .portal-topbar { padding-block: max(.55rem, env(safe-area-inset-top)) .55rem; }
+  .portal-topbar-inner { flex-wrap: nowrap; gap: .5rem; }
+  .portal-topbar .portal-nav-pills, .portal-topbar .profile-menu-wrap { display: none; }
+  .portal-mobile-menu-button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-block-size: 44px; padding: .5rem .85rem; border: 1px solid #ffffff80; border-radius: 999px; background: #fffffff5; color: var(--ink-primary); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+  .portal-brand-wordmark { min-inline-size: 0; gap: .35rem; }
+  .portal-brand-name { font-size: clamp(.95rem, 3.9vw, 1.25rem); }
+  .portal-brand-year { font-size: clamp(1.2rem, 4vw, 1.42rem); }
+  .portal-brand-wordmark .brand-icon { inline-size: 24px; block-size: 24px; }
+  .portal-brand-wordmark .brand-icon svg { inline-size: 24px; block-size: 24px; }
+  .portal-user-bar { gap: .5rem; flex-shrink: 0; }
+  .notif-bell-btn { inline-size: 44px; block-size: 44px; }
+  .portal-mobile-sheet { inline-size: min(440px, calc(100dvw - 1.5rem)); }
+  .portal-main { padding-block-start: 1.1rem; }
+}
+
+@media (max-width: 720px) {
+  :root { --mobile-gutter: clamp(12px, 3.8vw, 20px); --mobile-card-padding: clamp(.9rem, 3.8vw, 1.2rem); --touch-target: 44px; }
+  .portal-main, .portal-topbar-inner { inline-size: calc(100% - var(--mobile-gutter) * 2); }
+  .portal-main > *, .dash-grid > *, .portal-card, .portal-card-head > *, .field-group, .member-info, .workspace-welcome > *, .mission-header > * { min-inline-size: 0; }
+  .portal-card { padding: var(--mobile-card-padding); border-radius: 22px; }
+  .portal-card h1, .portal-card h2, .portal-card h3, .member-info, .crew-card, .workspace-welcome, .mission-header, .alert-banner { overflow-wrap: anywhere; }
+  .portal-card-head { flex-wrap: wrap; gap: .75rem; align-items: flex-start; }
+  .portal-card-head h2 { font-size: 1rem; }
+  .mission-header { padding: 1rem 1.1rem; gap: 1rem; flex-wrap: wrap; border-radius: 24px; }
+  .mission-header-main { flex: 1 1 100%; }
+  .mission-header-main h1 { font-size: clamp(1.9rem, 7.5vw, 2.65rem); line-height: 1.08; }
+  .mission-tagline { font-size: .78rem; margin-block-end: .25rem; }
+  .mission-subline { font-size: .8rem; }
+  .mission-date-pill { font-size: .7rem; white-space: normal; }
+  .mission-progress-card { flex: 1 1 100%; inline-size: 100%; min-inline-size: 0; padding: .7rem .85rem; }
+  .mission-progress-top { font-size: .8rem; }
+  .mission-progress-note { font-size: .73rem; }
+  .team-title-row { align-items: flex-start; }
+  .team-title-row h1 { flex: 1; min-inline-size: 0; }
+  .team-settings .settings-trigger { inline-size: 44px; block-size: 44px; min-inline-size: 44px; }
+  .team-settings .settings-menu { inset-inline-end: 0; }
+  .workspace-welcome { padding: 1rem; gap: .75rem; border-radius: 22px; }
+  .workspace-welcome h1 { font-size: clamp(1.75rem, 7vw, 2.4rem); line-height: 1.1; }
+  .workspace-student-row { min-inline-size: 0; gap: .65rem; }
+  .workspace-student-row > div { min-inline-size: 0; }
+  .workspace-meta-pill { white-space: normal; font-size: .7rem; }
+  .workspace-welcome-right { flex-wrap: wrap; gap: .4rem; }
+  .journey-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-block: .85rem; }
+  .journey-step { min-inline-size: 0; gap: .5rem; padding: .7rem .6rem; }
+  .journey-step strong { font-size: .73rem; line-height: 1.35; }
+  .journey-step span { font-size: .69rem; line-height: 1.4; }
+  .journey-step > div { min-inline-size: 0; overflow-wrap: anywhere; }
+  .journey-num { inline-size: 26px; block-size: 26px; flex-shrink: 0; }
+  .crew-card { min-inline-size: 0; }
+  .crew-roll { overflow-wrap: anywhere; }
+  .crew-meta { font-size: .75rem; }
+  .crew-slot-empty { min-block-size: 120px; }
+  .readiness-row { gap: .65rem; }
+  .readiness-row > span:first-child { min-inline-size: 0; }
+  .readiness-list .status-badge { flex-shrink: 0; }
+  .activity-row, .invite-row, .member-row { flex-wrap: wrap; gap: .65rem; }
+  .activity-body, .member-info { flex: 1 1 150px; }
+  .activity-time { margin-inline-start: auto; }
+  .selected-ps-showcase h3 { font-size: 1rem; line-height: 1.4; }
+  .selected-ps-showcase p { font-size: .87rem; }
+  .onboarding-shell { padding: var(--mobile-card-padding); }
+  .onboarding-google-badge > div { min-inline-size: 0; overflow-wrap: anywhere; }
+  .field-input, .field-select, .search-input, textarea { font-size: 16px; max-inline-size: 100%; min-inline-size: 0; }
+  .field-label, .field-error, .field-hint { overflow-wrap: anywhere; }
+  .btn-soft, .btn-primary-blue, .btn-danger-soft, .cta-yellow, .cta-secondary, .notif-mark-all-btn, .notif-read-link, .admin-tab-btn, .domain-pill, .domain-pill-btn, .dialog-close-btn { min-block-size: var(--touch-target); }
+  .dialog-close-btn { min-inline-size: var(--touch-target); flex-shrink: 0; }
+  .notif-item { padding: .7rem; gap: .55rem; }
+  .notif-actions { flex-wrap: wrap; }
+  .notif-panel-head { padding: .75rem; }
+  .auth-sky-shell { padding: 1rem var(--mobile-gutter) max(1.5rem, env(safe-area-inset-bottom)); }
+  .auth-sky-topbar { gap: .5rem; flex-wrap: wrap; }
+  .auth-brand-lg .brand-name { font-size: 1.3rem; }
+  .auth-back-pill { min-block-size: 44px; }
+  .auth-sky-card { padding: 1.4rem; }
+  .auth-sky-card h1 { font-size: clamp(2rem, 8vw, 2.8rem); }
+  .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .admin-stat-card { min-inline-size: 0; padding: .8rem; }
+  .admin-stat-card strong { font-size: 1.7rem; }
+  .admin-tabs { flex-wrap: nowrap; overflow-x: auto; max-inline-size: 100%; padding-block: .25rem .7rem; overscroll-behavior-inline: contain; }
+  .admin-tab-btn { flex-shrink: 0; }
+  .admin-table-wrap { min-inline-size: 0; max-inline-size: 100%; overscroll-behavior-inline: contain; }
+  .admin-table { min-inline-size: 660px; }
+  .admin-table th, .admin-table td { overflow-wrap: anywhere; max-inline-size: 260px; }
+  .portal-hero-banner { padding: 1rem; gap: .85rem; flex-wrap: wrap; }
+  .portal-hero-banner h1 { font-size: clamp(1.6rem, 6.5vw, 2.2rem); }
+  .portal-hero-banner .row-actions { inline-size: 100%; }
+  .portal-hero-banner .row-actions > button { flex: 1 1 140px; }
+  .modal-dialog, .workspace-dialog { inline-size: calc(100dvw - var(--mobile-gutter) * 2); max-inline-size: calc(100dvw - var(--mobile-gutter) * 2); max-block-size: calc(var(--dialog-height, 100dvh) - max(env(safe-area-inset-top), 12px) - max(env(safe-area-inset-bottom), 12px)); margin-block: 0; inset-block-start: calc(var(--dialog-offset-top, 0px) + max(env(safe-area-inset-top), 12px)); inset-block-end: auto; border-radius: 22px; }
+  .workspace-dialog { padding: 1rem; }
+  .dialog-shell { padding: 1rem; }
+  .dialog-title { font-size: clamp(1.5rem, 6.5vw, 2rem); overflow-wrap: anywhere; }
+  .dialog-block { padding: .85rem; }
+  .dialog-block p { font-size: .9rem; }
+  .dialog-head { gap: .65rem; }
+  .dialog-actions { position: sticky; inset-block-end: -1rem; padding-block: .75rem max(.75rem, env(safe-area-inset-bottom)); background: var(--surface-white); z-index: 2; }
+  .workspace-dialog-actions { padding-block-end: max(.5rem, env(safe-area-inset-bottom)); }
+  .workspace-dialog-body { scroll-padding-block: .75rem; }
+  .picker-dialog-shell { max-block-size: calc(var(--dialog-height, 100dvh) - 3rem); }
+  .picker-controls .field-input { inline-size: 100%; max-inline-size: none; }
+  .picker-controls .domain-pills { flex-wrap: nowrap; overflow-x: auto; padding-block-end: .5rem; flex-shrink: 0; }
+  .picker-controls .domain-pill { flex-shrink: 0; }
+  .picker-cards-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .picker-dialog-shell .dialog-head { align-items: flex-start; }
+  .picker-dialog-shell .dialog-title { font-size: 1.5rem; }
+  .review-crew { gap: .5rem; }
+}
+@media (max-width: 359px) {
+  .portal-mobile-menu-button { padding-inline: .6rem; }
+  .portal-brand-wordmark .brand-icon { display: none; }
+  .portal-user-bar { gap: .35rem; }
+  .journey-step { flex-direction: column; align-items: flex-start; gap: .3rem; }
+  .invite-lookup-row { flex-wrap: wrap; }
+  .invite-lookup-row input, .invite-lookup-row button { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-step, .crew-card, .crew-slot-empty, .notif-bell-btn, .portal-nav-link { transition: none; }
+}
+/* Grid children and long roster labels must be allowed to shrink at tablet/laptop boundaries. */
+.dash-grid > *, .admin-table-wrap, .field-group { min-inline-size: 0; }
+.field-label { overflow-wrap: anywhere; }
+.field-textarea { min-inline-size: 0; max-inline-size: 100%; }
+.settings-menu.floating-panel { overflow-y: auto; }
+.domain-pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .9rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-white); color: var(--ink-secondary); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; }
+.domain-pill.is-active { color: #fff; background: var(--accent-blue); border-color: var(--accent-blue); }
+@media (max-width: 720px) {
+  .workspace-dialog > .portal-card-head h2 { font-size: clamp(1.35rem, 6vw, 1.6rem); line-height: 1.15; }
+  .portal-main { padding-block-end: max(2rem, env(safe-area-inset-bottom)); }
+}

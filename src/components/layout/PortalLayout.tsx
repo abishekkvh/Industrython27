@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { FloatingPanel } from '../shared/FloatingPanel';
+import { WorkspaceDialog } from '../portal/WorkspaceDialog';
 import { NotificationBell } from './NotificationBell';
 
 interface PortalLayoutProps {
@@ -11,30 +13,22 @@ export function PortalLayout({ children }: PortalLayoutProps) {
   const { user, profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const profileRef = useRef<HTMLButtonElement>(null);
+  const location = useLocation();
 
+  useEffect(() => { setMenuOpen(false); setMobileMenuOpen(false); }, [location.pathname, location.hash]);
   useEffect(() => {
-    if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [menuOpen]);
-
+    const media=window.matchMedia('(min-width: 1024px)');
+    const close=()=>{ setMobileMenuOpen(false); setMenuOpen(false); };
+    media.addEventListener('change',close);
+    return ()=>media.removeEventListener('change',close);
+  }, []);
   const handleLogout = async () => {
-    setMenuOpen(false);
-    await logout();
-    navigate('/login');
+    setLogoutError(null);
+    try { await logout(); setMenuOpen(false); setMobileMenuOpen(false); navigate('/login'); }
+    catch { setLogoutError('Unable to sign out. Please retry.'); }
   };
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -87,10 +81,13 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           <div className="portal-user-bar">
             {user && <NotificationBell />}
 
-            <div className="profile-menu-wrap" ref={profileRef}>
+            <button type="button" className="portal-mobile-menu-button" aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><span aria-hidden="true">☰</span> Menu</button>
+            <div className="profile-menu-wrap">
               <button
                 type="button"
+                ref={profileRef}
                 className="portal-user-chip"
+                aria-label="Open profile menu"
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 onClick={() => setMenuOpen((prev) => !prev)}
@@ -111,7 +108,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
               </button>
 
               {menuOpen && (
-                <div className="profile-dropdown" role="menu">
+                <FloatingPanel anchor={profileRef} className="profile-dropdown" role="menu" label="Profile" onClose={() => setMenuOpen(false)}>
                   <div className="profile-dropdown-head">
                     <strong>{displayName}</strong>
                     <span>{user?.email ?? ''}</span>
@@ -131,13 +128,27 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                   >
                     Sign out
                   </button>
-                </div>
+                  {logoutError && <p role="alert">{logoutError}</p>}
+                </FloatingPanel>
               )}
             </div>
           </div>
         </div>
       </header>
 
+      {mobileMenuOpen && <WorkspaceDialog title="Your Mission Control" className="portal-mobile-sheet" onClose={() => setMobileMenuOpen(false)}>
+        <div className="mobile-profile-summary"><span className="status-badge badge-draft">Student profile</span><strong>{displayName}</strong><span>{user?.email}</span>
+          {profile && <span>{profile.roll_number} · {profile.department_code} · Year {profile.year_of_study} · Sec {profile.section_code}</span>}
+        </div>
+        <nav className="mobile-portal-nav" aria-label="Mobile portal navigation">
+          <NavLink to="/" end className={navClass} onClick={() => setMobileMenuOpen(false)}>Event Home</NavLink>
+          <NavLink to="/dashboard" className={navClass} onClick={() => setMobileMenuOpen(false)}>Dashboard</NavLink>
+          <NavLink to="/team" className={navClass} onClick={() => setMobileMenuOpen(false)}>My Team</NavLink>
+          {isAdmin && <NavLink to="/admin" className={navClass} onClick={() => setMobileMenuOpen(false)}>Admin</NavLink>}
+        </nav>
+        <button type="button" className="profile-dropdown-signout" onClick={() => void handleLogout()}>Sign out</button>
+        {logoutError && <p role="alert" className="alert-banner alert-error">{logoutError}</p>}
+      </WorkspaceDialog>}
       <main className="portal-main page-fade-in">{children}</main>
     </div>
   );

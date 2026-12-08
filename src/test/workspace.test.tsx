@@ -73,6 +73,21 @@ describe('unified team workspace', () => {
     fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Transfer requested'}}); fireEvent.click(screen.getByRole('button',{name:'Submit change request'}));
     await waitFor(()=>expect(mock.submitChange).toHaveBeenCalledWith('t1','leadership_change',{new_leader_id:'u2'},'Transfer requested'));
   });
+  it('scrolls the registration shortcut once without jumping on same-team refreshes', () => {
+    const scroll=vi.fn();const descriptor=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype,'scrollIntoView',{configurable:true,value:scroll});
+    vi.stubGlobal('requestAnimationFrame',(callback:FrameRequestCallback)=>{callback(0);return 1;});vi.stubGlobal('cancelAnimationFrame',vi.fn());
+    try {
+      const view=render(<MemoryRouter initialEntries={['/team#registration']}><TeamPage /></MemoryRouter>);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      mock.auth={...mock.auth,team:{...team,team_name:'Refreshed team'}};
+      view.rerender(<MemoryRouter initialEntries={['/team#registration']}><TeamPage /></MemoryRouter>);
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      if(descriptor) Object.defineProperty(HTMLElement.prototype,'scrollIntoView',descriptor);else Reflect.deleteProperty(HTMLElement.prototype,'scrollIntoView');
+    }
+  });
   it('renders final registration in My Team with no separate register link', () => {
     render(<MemoryRouter><TeamPage /></MemoryRouter>);
     expect(screen.getByRole('button',{name:'Finalize Registration'})).toBeEnabled();

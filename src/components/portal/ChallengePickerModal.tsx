@@ -1,3 +1,4 @@
+import { useDialogViewport } from '../../hooks/useDialogViewport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DOMAIN_ORDER } from '../../data/problems';
 import type { ProblemDomain, ProblemStatement } from '../../types/database';
@@ -23,6 +24,7 @@ export function ChallengePickerModal({
   onClose,
 }: ChallengePickerModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogViewport(dialogRef, open);
   const [activeDomain, setActiveDomain] = useState<'all' | ProblemDomain>('all');
   const [query, setQuery] = useState('');
 
@@ -94,16 +96,18 @@ export function ChallengePickerModal({
         <div className="picker-controls">
           <input
             type="search"
+            aria-label="Search team challenges"
             className="field-input"
             placeholder="Search by keyword, domain, or technology..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ maxWidth: 360 }}
+
           />
           <div className="domain-pills" role="group" aria-label="Filter by domain">
             <button
               type="button"
               className={`domain-pill${activeDomain === 'all' ? ' is-active' : ''}`}
+              aria-pressed={activeDomain === 'all'}
               onClick={() => setActiveDomain('all')}
             >
               All ({activeProblems.length})
@@ -113,6 +117,7 @@ export function ChallengePickerModal({
                 key={domain}
                 type="button"
                 className={`domain-pill${activeDomain === domain ? ' is-active' : ''}`}
+                aria-pressed={activeDomain === domain}
                 onClick={() => setActiveDomain(domain)}
               >
                 {domain} ({domainCounts.get(domain) ?? 0})

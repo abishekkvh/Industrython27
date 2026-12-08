@@ -1,3 +1,4 @@
+import { useDialogViewport } from '../../hooks/useDialogViewport';
 import { useEffect, useRef } from 'react';
 import { SCHEDULE_SLOTS } from '../../data/problems';
 import type { ProblemStatement } from '../../types/database';
@@ -9,6 +10,7 @@ interface ChallengeDetailModalProps {
 
 export function ChallengeDetailModal({ problem, onClose }: ChallengeDetailModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogViewport(dialogRef, Boolean(problem));
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -101,6 +103,7 @@ interface ScheduleModalProps {
 
 export function ScheduleModal({ open, onClose }: ScheduleModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useDialogViewport(dialogRef, open);
 
   useEffect(() => {
     const dialog = dialogRef.current;

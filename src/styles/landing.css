@@ -3277,3 +3277,67 @@ dialog::backdrop {
     flex-wrap: wrap;
   }
 }
+
+/* Phone composition: keep the original sky canvas, art, cards and editorial voice. */
+@media (max-width: 720px) {
+  .header-inner > * { min-inline-size: 0; }
+  .site-header { padding-block: .8rem; }
+  .brand-name { font-size: clamp(1.1rem, 4.7vw, 1.5rem); }
+  .header-action { flex-wrap: wrap; gap: .5rem; white-space: normal; }
+  .header-eligibility-pill { white-space: normal; text-align: center; font-size: .7rem; padding: .45rem .7rem; line-height: 1.45; }
+  .header-auth-btn, .menu-button { min-block-size: 44px; }
+  .hero-stage { padding-block-start: clamp(1rem, 4.5vw, 1.8rem); }
+  .hero-eyebrow { max-inline-size: 100%; white-space: normal; text-wrap: balance; font-size: .65rem; letter-spacing: .045em; padding: .55rem .75rem; line-height: 1.5; margin-block-end: 1rem; }
+  .hero-title { font-size: clamp(2.15rem, 9.5vw, 4rem); line-height: 1.02; text-wrap: balance; }
+  .hero-subtitle { font-size: .94rem; line-height: 1.65; margin-block: 1rem 1.25rem; }
+  .hero-cta-row { gap: .65rem; }
+  .hero-cta-row > .cta-yellow { flex: 1 1 100%; max-inline-size: 350px; justify-content: space-between; font-size: .92rem; }
+  .hero-cta-row > .cta-secondary { min-block-size: 44px; padding: .55rem .85rem; font-size: .78rem; }
+  .hero-widgets-pair { flex-wrap: nowrap; gap: clamp(.7rem, 5vw, 1.8rem); margin-block-start: 1.4rem; }
+  .hero-date-widget, .hero-mentor-widget { min-inline-size: 0; }
+  .date-glass-frame { inline-size: clamp(106px, 30vw, 132px); padding: .75rem .6rem .6rem; }
+  .mentor-device-frame { inline-size: clamp(116px, 33vw, 145px); }
+  .mini-cal-day { font-size: 2.4rem; }
+  .date-caption, .mentor-caption { font-size: .73rem; line-height: 1.4; }
+  .hero-lower-grid { margin-block-start: 1.2rem; gap: 1rem; }
+  .hero-tagline p { font-size: 1rem; line-height: 1.5; }
+  .hero-decor { pointer-events: none; }
+  .cloud-left, .cloud-right { opacity: .7; }
+  .section { padding-block: clamp(2.2rem, 9vw, 3.5rem); }
+  .section-title { font-size: clamp(1.9rem, 7.5vw, 2.7rem); line-height: 1.08; text-wrap: balance; }
+  .section-lead { font-size: .91rem; line-height: 1.6; }
+  .section-header-row { gap: 1rem; }
+  .section-header-row > *, .overview-bento > *, .reward-hero-copy, .starter-kit-top > *, .resource-row > *, .footer-inner > * { min-inline-size: 0; }
+  .domain-filter-wrap { inline-size: 100%; flex: 1 1 100%; }
+  .search-input { font-size: 16px; }
+  .catalogue-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .catalogue-controls .domain-pills { flex-wrap: nowrap; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; padding: .25rem .15rem .65rem; }
+  .domain-pill-btn { flex-shrink: 0; min-block-size: 44px; }
+  .ps-catalogue-grid { grid-template-columns: minmax(0, 1fr); }
+  .ps-card { min-inline-size: 0; }
+  .challenge-card-actions { flex-wrap: wrap; }
+  .btn-select-ps, .ps-brief-btn { min-block-size: 44px; }
+  .resource-row { gap: .75rem; }
+  .resource-row a { max-inline-size: 100%; overflow-wrap: anywhere; }
+  .footer-inner { gap: 1rem; flex-wrap: wrap; }
+  .footer-links { flex-wrap: wrap; gap: .75rem; }
+  .dialog-shell { overflow-wrap: anywhere; }
+  .dialog-actions > button { min-block-size: 44px; }
+}
+@media (max-width: 359px) {
+  .brand-mark { gap: .35rem; }
+  .menu-button { padding-inline: .75rem; }
+  .hero-cta-row > .cta-secondary { font-size: .74rem; padding-inline: .7rem; }
+}
+@media (max-width: 1020px) {
+  .eval-showcase-grid { grid-template-columns: minmax(0, 1fr); }
+  .eval-showcase-grid > *, .wheel-stage, .wheel-stage > *, .starter-kit-resources { min-inline-size: 0; }
+}
+@media (max-width: 720px) {
+  .eval-wheel-card, .starter-kit-card { padding: 1rem; }
+  .wheel-stage { grid-template-columns: minmax(0, 1fr); }
+  .wheel-visual-wrap { inline-size: min(232px, 100%); justify-self: center; }
+  .wheel-legend-btn { min-inline-size: 0; min-block-size: 44px; }
+  .legend-name { white-space: normal; overflow: visible; text-overflow: initial; overflow-wrap: anywhere; line-height: 1.4; }
+  .resource-row-main { min-inline-size: 0; inline-size: 100%; }
+}

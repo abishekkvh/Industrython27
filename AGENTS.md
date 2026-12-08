@@ -33,6 +33,8 @@
 ## Design identity
 - Preserve Instrument Serif and Plus Jakarta Sans, sky-blue gradients, golden-yellow primary actions, clouds/flight motifs, domain-colored problem cards, and Mission Control portal styling.
 - Extend existing components and src/styles/landing.css / platform.css; keep public and authenticated experiences consistent.
+- Preserve desktop composition while adapting mobile layouts. Use FloatingPanel for collision-aware nonmodal menus, WorkspaceDialog for confirmation flows, and useDialogViewport for keyboard-aware dialogs. Never mask layout errors with global horizontal overflow hiding.
+- Browser responsiveness checks include 320–1600 px widths and phone landscape sizes. Keep fixtures synthetic; do not weaken OAuth or RLS to obtain screenshots.
 
 ## Development and verification
 - npm run dev (port 5173); npm run preview for built assets.

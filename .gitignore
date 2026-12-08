@@ -25,3 +25,6 @@ supabase/.temp/
 # Local browser test artifacts
 test-results/
 playwright-report/
+
+# Local responsive review screenshots
+artifacts/responsive/

@@ -126,6 +126,7 @@ export function CompleteProfilePage() {
               </label>
               <input
                 id="profile-name"
+                autoComplete="name"
                 type="text"
                 className="field-input"
                 placeholder="e.g., Abishek V H"
@@ -145,6 +146,9 @@ export function CompleteProfilePage() {
               </label>
               <input
                 id="profile-roll"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
                 type="text"
                 className="field-input"
                 placeholder="e.g., 24BCS161 or 25ECE042"

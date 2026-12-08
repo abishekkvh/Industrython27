@@ -64,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
 
   const hydrationVersion = useRef(0);
+  const hydratedUserId = useRef<string | null | undefined>(undefined);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (version !== hydrationVersion.current) return;
         if (!activeSession?.user) {
           resetUserBoundState();
+          hydratedUserId.current = null;
           setEventSettings(settings);
           setStateError(null);
           return;
@@ -112,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ]);
 
         if (version !== hydrationVersion.current) return;
+        hydratedUserId.current = uid;
         setEventSettings(settings);
         setProfile(myProfile);
         setIsAdmin(adminFlag);
@@ -178,7 +181,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setLoading(true);
+      // Same-user token/session events refresh data without unmounting open dialogs.
+      if ((nextSession?.user.id ?? null) !== hydratedUserId.current) setLoading(true);
       setSession(nextSession);
       void hydrateForUser(nextSession).catch(() => {});
     });
