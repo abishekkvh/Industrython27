@@ -1,0 +1,654 @@
+import { useCallback, useEffect, useState } from 'react';
+import { PortalLayout } from '../components/layout/PortalLayout';
+import { downloadCsv, formatISTDateTime } from '../lib/format';
+import { normalizeEmail, normalizeRollNumber } from '../lib/validation';
+import {
+  adminImportRosterRows,
+  adminReviewChangeRequest,
+  adminSetStudentSuspended,
+  adminToggleProblemStatement,
+  adminUpdateEventSettings,
+  adminUpdateResourceUrl,
+  fetchAdminSnapshot,
+} from '../services/api';
+import type {
+  AuditLogEntry,
+  ChangeRequest,
+  EventSettings,
+  OfficialResource,
+  ProblemStatement,
+  StudentProfile,
+  Team,
+} from '../types/database';
+
+type AdminTab = 'teams' | 'students' | 'requests' | 'event' | 'resources' | 'audit';
+
+interface AdminSnapshot {
+  students: StudentProfile[];
+  teams: (Team & { member_count: number })[];
+  memberships: { team_id: string; student_id: string; role: string }[];
+  changeRequests: ChangeRequest[];
+  auditLogs: AuditLogEntry[];
+  settings: EventSettings | null;
+  resources: OfficialResource[];
+  problems: ProblemStatement[];
+}
+
+export function AdminPage() {
+  const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<AdminTab>('teams');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  const [regEnabled, setRegEnabled] = useState(false);
+  const [opensAt, setOpensAt] = useState('');
+  const [closesAt, setClosesAt] = useState('');
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [pptxUrl, setPptxUrl] = useState('');
+  const [rosterCsv, setRosterCsv] = useState('');
+
+  const loadSnapshot = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const data = await fetchAdminSnapshot();
+      setSnapshot(data);
+      if (data.settings) {
+        setRegEnabled(data.settings.registration_enabled);
+        setOpensAt(data.settings.registration_opens_at ?? '');
+        setClosesAt(data.settings.registration_closes_at ?? '');
+      }
+      const pdf = data.resources.find((r) => r.resource_key === 'guidelines_pdf');
+      const pptx = data.resources.find((r) => r.resource_key === 'template_pptx');
+      setPdfUrl(pdf?.public_url ?? '');
+      setPptxUrl(pptx?.public_url ?? '');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to load admin snapshot.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSnapshot();
+  }, [loadSnapshot]);
+
+  const handleSaveWindow = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      await adminUpdateEventSettings(regEnabled, opensAt || null, closesAt || null);
+      await loadSnapshot();
+      setInfoMsg('Event registration window updated.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update registration window.');
+    }
+  };
+
+  const handleReviewRequest = async (id: string, decision: 'approved' | 'rejected') => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      await adminReviewChangeRequest(id, decision, reviewNotes[id] ?? '');
+      await loadSnapshot();
+      setInfoMsg(`Change request ${decision}.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to review request.');
+    }
+  };
+
+  const handleTogglePs = async (psId: number, currentActive: boolean) => {
+    setErrorMsg(null);
+    try {
+      await adminToggleProblemStatement(psId, !currentActive);
+      await loadSnapshot();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update problem statement.');
+    }
+  };
+
+  const handleToggleSuspend = async (studentId: string, currentSuspended: boolean) => {
+    setErrorMsg(null);
+    try {
+      await adminSetStudentSuspended(studentId, !currentSuspended);
+      await loadSnapshot();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update student suspension.');
+    }
+  };
+
+  const handleUpdateResource = async (key: 'guidelines_pdf' | 'template_pptx', url: string) => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const filename =
+      key === 'guidelines_pdf'
+        ? 'MEPCO-INDUSTRYTHON-2027-Submission-Guidelines.pdf'
+        : 'MEPCO-INDUSTRYTHON-2027-Presentation-Template.pptx';
+    try {
+      await adminUpdateResourceUrl(key, url.trim(), filename);
+      await loadSnapshot();
+      setInfoMsg(`Updated ${key} URL.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update resource URL.');
+    }
+  };
+
+  const handleImportRoster = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    const lines = rosterCsv
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      setErrorMsg('Paste CSV rows with columns: email,roll_number,full_name,department_code,section_code,year_of_study');
+      return;
+    }
+
+    const dataLines = lines[0].toLowerCase().startsWith('email,') ? lines.slice(1) : lines;
+    const rows = dataLines.map((line) => {
+      const [email = '', roll = '', fullName = '', dept = '', sec = '', year = '2'] = line
+        .split(',')
+        .map((s) => s.trim());
+      return {
+        email: normalizeEmail(email),
+        roll_number: normalizeRollNumber(roll),
+        full_name: fullName,
+        department_code: dept.toUpperCase(),
+        section_code: sec.toUpperCase(),
+        year_of_study: (Number(year) === 3 ? 3 : 2) as 2 | 3,
+      };
+    });
+
+    try {
+      const count = await adminImportRosterRows(rows);
+      setRosterCsv('');
+      setInfoMsg(`Imported/updated ${count} roster records.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to import roster rows.');
+    }
+  };
+
+  const exportTeamsCsv = () => {
+    if (!snapshot) return;
+    downloadCsv(
+      'industrython-2027-teams.csv',
+      ['Team Code', 'Team Name', 'Status', 'Members', 'PS ID', 'Registered At (IST)'],
+      snapshot.teams.map((t) => [
+        t.team_code,
+        t.team_name,
+        t.status,
+        t.member_count,
+        t.selected_ps_id ?? '',
+        formatISTDateTime(t.registered_at),
+      ])
+    );
+  };
+
+  const exportStudentsCsv = () => {
+    if (!snapshot) return;
+    downloadCsv(
+      'industrython-2027-students.csv',
+      ['Roll Number', 'Full Name', 'Email', 'Department', 'Section', 'Year', 'Suspended'],
+      snapshot.students.map((s) => [
+        s.roll_number ?? '',
+        s.full_name,
+        s.email,
+        s.department_code ?? '',
+        s.section_code ?? '',
+        s.year_of_study ?? '',
+        s.is_suspended ? 'YES' : 'NO',
+      ])
+    );
+  };
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredTeams =
+    snapshot?.teams.filter((t) =>
+      `${t.team_code} ${t.team_name} ${t.status}`.toLowerCase().includes(q)
+    ) ?? [];
+  const filteredStudents =
+    snapshot?.students.filter((s) =>
+      `${s.roll_number ?? ''} ${s.full_name} ${s.email} ${s.department_code ?? ''}`
+        .toLowerCase()
+        .includes(q)
+    ) ?? [];
+
+  const registeredCount = snapshot?.teams.filter((t) => t.status === 'registered').length ?? 0;
+  const pendingReqCount =
+    snapshot?.changeRequests.filter((r) => r.status === 'pending').length ?? 0;
+
+  return (
+    <PortalLayout>
+      <section className="portal-hero-banner">
+        <div>
+          <span className="status-badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
+            Coordinator Console
+          </span>
+          <h1>MEPCO INDUSTRYTHON 2027 Admin</h1>
+          <p>Manage registration windows, problem statements, teams, students, and audit logs.</p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" className="btn-soft" onClick={exportTeamsCsv}>
+            Export Teams CSV
+          </button>
+          <button type="button" className="btn-soft" onClick={exportStudentsCsv}>
+            Export Students CSV
+          </button>
+        </div>
+      </section>
+
+      {errorMsg && (
+        <div className="alert-banner alert-error" role="alert">
+          {errorMsg}
+        </div>
+      )}
+      {infoMsg && (
+        <div className="alert-banner alert-success" role="status">
+          {infoMsg}
+        </div>
+      )}
+
+      <div className="admin-stats-grid">
+        <div className="admin-stat-card">
+          <span>Verified Students</span>
+          <strong>{snapshot?.students.length ?? 0}</strong>
+        </div>
+        <div className="admin-stat-card">
+          <span>Total Teams</span>
+          <strong>{snapshot?.teams.length ?? 0}</strong>
+        </div>
+        <div className="admin-stat-card">
+          <span>Registered Teams</span>
+          <strong>{registeredCount}</strong>
+        </div>
+        <div className="admin-stat-card">
+          <span>Pending Requests</span>
+          <strong>{pendingReqCount}</strong>
+        </div>
+      </div>
+
+      <div className="admin-tabs" role="tablist">
+        {(
+          [
+            ['teams', 'Teams'],
+            ['students', 'Students'],
+            ['requests', 'Change Requests'],
+            ['event', 'Window & PS'],
+            ['resources', 'Resources & Roster'],
+            ['audit', 'Audit Logs'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === key}
+            className={`admin-tab-btn${activeTab === key ? ' is-active' : ''}`}
+            onClick={() => setActiveTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {loading && !snapshot ? (
+        <div className="portal-card">Loading admin records...</div>
+      ) : (
+        <>
+          {(activeTab === 'teams' || activeTab === 'students') && (
+            <div className="field-group" style={{ maxWidth: 420 }}>
+              <input
+                type="search"
+                className="field-input"
+                placeholder={`Search ${activeTab}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          )}
+
+          {activeTab === 'teams' && (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Team Code</th>
+                    <th>Team Name</th>
+                    <th>Status</th>
+                    <th>Members</th>
+                    <th>PS #</th>
+                    <th>Registered At (IST)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTeams.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <strong>{t.team_code}</strong>
+                      </td>
+                      <td>{t.team_name}</td>
+                      <td>
+                        <span
+                          className={`status-badge ${
+                            t.status === 'registered' ? 'badge-registered' : 'badge-draft'
+                          }`}
+                        >
+                          {t.status}
+                        </span>
+                      </td>
+                      <td>{t.member_count}</td>
+                      <td>{t.selected_ps_id ? `#${String(t.selected_ps_id).padStart(2, '0')}` : '—'}</td>
+                      <td>{formatISTDateTime(t.registered_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {activeTab === 'students' && (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Roll Number</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Dept / Sec / Year</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStudents.map((s) => (
+                    <tr key={s.id}>
+                      <td>
+                        <strong>{s.roll_number ?? '—'}</strong>
+                      </td>
+                      <td>{s.full_name}</td>
+                      <td>{s.email}</td>
+                      <td>
+                        {s.department_code ?? '—'}-{s.section_code ?? '—'} · Yr {s.year_of_study ?? '—'}
+                      </td>
+                      <td>
+                        <span
+                          className={`status-badge ${
+                            s.is_suspended ? 'badge-rejected' : 'badge-registered'
+                          }`}
+                        >
+                          {s.is_suspended ? 'Suspended' : 'Active'}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={s.is_suspended ? 'btn-soft' : 'btn-danger-soft'}
+                          onClick={() => handleToggleSuspend(s.id, s.is_suspended)}
+                        >
+                          {s.is_suspended ? 'Restore' : 'Suspend'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {activeTab === 'requests' && (
+            <div className="invite-list">
+              {(snapshot?.changeRequests ?? []).length === 0 ? (
+                <div className="portal-card">No change requests submitted yet.</div>
+              ) : (
+                snapshot?.changeRequests.map((r) => (
+                  <div key={r.id} className="portal-card">
+                    <div className="portal-card-head">
+                      <div>
+                        <strong>
+                          {r.team_code} &bull; {r.team_name}
+                        </strong>
+                        <span className="field-hint" style={{ display: 'block' }}>
+                          Type: {r.request_type.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <span
+                        className={`status-badge ${
+                          r.status === 'approved'
+                            ? 'badge-registered'
+                            : r.status === 'rejected'
+                            ? 'badge-rejected'
+                            : 'badge-pending'
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 0.75rem', fontSize: '0.92rem' }}>{r.reason}</p>
+                    {r.status === 'pending' && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          className="field-input"
+                          style={{ maxWidth: 340 }}
+                          placeholder="Optional admin notes..."
+                          value={reviewNotes[r.id] ?? ''}
+                          onChange={(e) =>
+                            setReviewNotes((prev) => ({ ...prev, [r.id]: e.target.value }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn-primary-blue"
+                          onClick={() => handleReviewRequest(r.id, 'approved')}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-danger-soft"
+                          onClick={() => handleReviewRequest(r.id, 'rejected')}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {activeTab === 'event' && (
+            <div className="dash-grid">
+              <div className="portal-card dash-col-6">
+                <h2>Registration Window (Asia/Kolkata)</h2>
+                <form onSubmit={handleSaveWindow} style={{ marginTop: '1rem' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.55rem',
+                      marginBottom: '1rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={regEnabled}
+                      onChange={(e) => setRegEnabled(e.target.checked)}
+                    />
+                    <span>Registration Enabled</span>
+                  </label>
+
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="opens-at">
+                      Opens At (ISO timestamp, e.g. 2027-02-01T09:00:00+05:30)
+                    </label>
+                    <input
+                      id="opens-at"
+                      type="text"
+                      className="field-input"
+                      value={opensAt}
+                      onChange={(e) => setOpensAt(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="closes-at">
+                      Closes At (ISO timestamp, e.g. 2027-02-18T17:00:00+05:30)
+                    </label>
+                    <input
+                      id="closes-at"
+                      type="text"
+                      className="field-input"
+                      value={closesAt}
+                      onChange={(e) => setClosesAt(e.target.value)}
+                    />
+                  </div>
+
+                  <button type="submit" className="btn-primary-blue">
+                    Save Registration Window
+                  </button>
+                </form>
+              </div>
+
+              <div className="portal-card dash-col-6">
+                <h2>Problem Statement Availability</h2>
+                <div className="member-list" style={{ marginTop: '1rem', maxHeight: 380, overflowY: 'auto' }}>
+                  {(snapshot?.problems ?? []).map((p) => (
+                    <div key={p.id} className="member-row">
+                      <div className="member-info">
+                        <strong>
+                          #{String(p.id).padStart(2, '0')} {p.title}
+                        </strong>
+                        <span>{p.domain}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={p.is_active !== false ? 'btn-soft' : 'btn-danger-soft'}
+                        onClick={() => handleTogglePs(p.id, p.is_active !== false)}
+                      >
+                        {p.is_active !== false ? 'Active' : 'Disabled'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'resources' && (
+            <div className="dash-grid">
+              <div className="portal-card dash-col-6">
+                <h2>Starter Kit Resource URLs</h2>
+                <div className="field-group" style={{ marginTop: '1rem' }}>
+                  <label className="field-label" htmlFor="pdf-url">
+                    Submission Guidelines PDF URL
+                  </label>
+                  <input
+                    id="pdf-url"
+                    type="url"
+                    className="field-input"
+                    value={pdfUrl}
+                    onChange={(e) => setPdfUrl(e.target.value)}
+                    placeholder="https://..."
+                  />
+                  <button
+                    type="button"
+                    className="btn-primary-blue"
+                    style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
+                    onClick={() => handleUpdateResource('guidelines_pdf', pdfUrl)}
+                  >
+                    Save PDF URL
+                  </button>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="pptx-url">
+                    Editable Presentation Template PPTX URL
+                  </label>
+                  <input
+                    id="pptx-url"
+                    type="url"
+                    className="field-input"
+                    value={pptxUrl}
+                    onChange={(e) => setPptxUrl(e.target.value)}
+                    placeholder="https://..."
+                  />
+                  <button
+                    type="button"
+                    className="btn-primary-blue"
+                    style={{ marginTop: '0.5rem', alignSelf: 'flex-start' }}
+                    onClick={() => handleUpdateResource('template_pptx', pptxUrl)}
+                  >
+                    Save PPTX URL
+                  </button>
+                </div>
+              </div>
+
+              <div className="portal-card dash-col-6">
+                <h2>Import Eligibility Roster (CSV)</h2>
+                <form onSubmit={handleImportRoster} style={{ marginTop: '1rem' }}>
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="roster-csv">
+                      CSV Rows (email,roll_number,full_name,department_code,section_code,year_of_study)
+                    </label>
+                    <textarea
+                      id="roster-csv"
+                      rows={6}
+                      className="field-textarea"
+                      placeholder="24cs001@mepcoeng.ac.in,24CS001,Aaravinth S,CSE,A,3"
+                      value={rosterCsv}
+                      onChange={(e) => setRosterCsv(e.target.value)}
+                    />
+                  </div>
+                  <button type="submit" className="btn-primary-blue">
+                    Import Roster Rows
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'audit' && (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Time (IST)</th>
+                    <th>Actor Role</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(snapshot?.auditLogs ?? []).map((log) => (
+                    <tr key={log.id}>
+                      <td>{formatISTDateTime(log.created_at)}</td>
+                      <td>{log.actor_role}</td>
+                      <td>
+                        <strong>{log.action}</strong>
+                      </td>
+                      <td>
+                        {log.entity_type} {log.entity_id ? `(${log.entity_id})` : ''}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </PortalLayout>
+  );
+}

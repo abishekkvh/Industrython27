@@ -1,0 +1,539 @@
+import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
+import { DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS } from '../config/constants';
+import { isSupabaseConfigured, requireSupabase, supabase } from '../lib/supabase';
+import { isAllowedMepcoEmail, normalizeEmail, normalizeRollNumber } from '../lib/validation';
+import type {
+  AcademicDepartment,
+  AcademicSection,
+  AuditLogEntry,
+  ChangeRequest,
+  ChangeRequestType,
+  EventSettings,
+  InviteePreview,
+  OfficialResource,
+  ProblemStatement,
+  StudentProfile,
+  Team,
+  TeamInvitationView,
+  TeamMemberView,
+} from '../types/database';
+
+export async function fetchEventSettings(): Promise<EventSettings | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('event_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error) return null;
+  return data as EventSettings | null;
+}
+
+export async function fetchDepartments(): Promise<AcademicDepartment[]> {
+  if (!supabase) return DEFAULT_DEPARTMENTS;
+  const { data, error } = await supabase
+    .from('academic_departments')
+    .select('code, name, is_active')
+    .eq('is_active', true)
+    .order('name');
+  if (error || !data?.length) return DEFAULT_DEPARTMENTS;
+  return data as AcademicDepartment[];
+}
+
+export async function fetchSections(): Promise<AcademicSection[]> {
+  if (!supabase) return DEFAULT_SECTIONS;
+  const { data, error } = await supabase
+    .from('academic_sections')
+    .select('code, label, is_active')
+    .eq('is_active', true)
+    .order('code');
+  if (error || !data?.length) return DEFAULT_SECTIONS;
+  return data as AcademicSection[];
+}
+
+export async function fetchProblemStatements(): Promise<ProblemStatement[]> {
+  if (!supabase) return ALL_PROBLEMS;
+  const { data, error } = await supabase
+    .from('problem_statements')
+    .select('*')
+    .order('id');
+  if (error || !data?.length) return ALL_PROBLEMS;
+  return data as ProblemStatement[];
+}
+
+export async function fetchOfficialResources(): Promise<OfficialResource[]> {
+  if (!supabase) return DEFAULT_RESOURCES;
+  const { data, error } = await supabase
+    .from('official_resources')
+    .select('*')
+    .eq('is_active', true)
+    .order('id');
+  if (error || !data?.length) return DEFAULT_RESOURCES;
+  return data as OfficialResource[];
+}
+
+export async function sendCollegeOtp(rawEmail: string): Promise<void> {
+  const email = normalizeEmail(rawEmail);
+  if (!isAllowedMepcoEmail(email)) {
+    throw new Error('Only official @mepcoeng.ac.in college email addresses are permitted.');
+  }
+  const client = requireSupabase();
+  const { error } = await client.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function verifyCollegeOtp(rawEmail: string, token: string): Promise<void> {
+  const email = normalizeEmail(rawEmail);
+  const client = requireSupabase();
+  const { error } = await client.auth.verifyOtp({
+    email,
+    token: token.trim(),
+    type: 'email',
+  });
+  if (error) throw error;
+}
+
+export async function signOutUser(): Promise<void> {
+  if (!supabase) return;
+  await supabase.auth.signOut();
+}
+
+export async function fetchMyProfile(userId: string): Promise<StudentProfile | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('student_profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) return null;
+  return data as StudentProfile | null;
+}
+
+export async function checkIsAdmin(userId: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error } = await supabase
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+}
+
+export async function completeStudentProfile(payload: {
+  full_name: string;
+  roll_number: string;
+  department_code: string;
+  section_code: string;
+}): Promise<StudentProfile> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('complete_student_profile', {
+    p_full_name: payload.full_name.trim(),
+    p_roll_number: normalizeRollNumber(payload.roll_number),
+    p_department_code: payload.department_code,
+    p_section_code: payload.section_code,
+  });
+  if (error) throw error;
+  return data as StudentProfile;
+}
+
+export async function fetchMyTeamBundle(userId: string): Promise<{
+  team: Team | null;
+  members: TeamMemberView[];
+  teamInvitations: TeamInvitationView[];
+  incomingInvitations: TeamInvitationView[];
+  changeRequests: ChangeRequest[];
+}> {
+  if (!supabase || !isSupabaseConfigured) {
+    return {
+      team: null,
+      members: [],
+      teamInvitations: [],
+      incomingInvitations: [],
+      changeRequests: [],
+    };
+  }
+
+  // Incoming invitations for this student
+  const { data: incomingRaw } = await supabase
+    .from('team_invitations')
+    .select('*, teams:team_id(team_code, team_name)')
+    .eq('invited_student_id', userId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+
+  const incomingInvitations: TeamInvitationView[] = (incomingRaw ?? []).map((row: Record<string, unknown>) => {
+    const teamRel = row.teams as { team_code?: string; team_name?: string } | null;
+    return {
+      id: String(row.id),
+      team_id: String(row.team_id),
+      team_code: teamRel?.team_code,
+      team_name: teamRel?.team_name,
+      invited_by: String(row.invited_by),
+      invited_student_id: String(row.invited_student_id),
+      invited_roll_number: String(row.invited_roll_number),
+      status: row.status as TeamInvitationView['status'],
+      created_at: String(row.created_at),
+      responded_at: row.responded_at ? String(row.responded_at) : null,
+    };
+  });
+
+  // Active membership for this student
+  const { data: myMembership } = await supabase
+    .from('team_members')
+    .select('team_id')
+    .eq('student_id', userId)
+    .maybeSingle();
+
+  if (!myMembership?.team_id) {
+    return {
+      team: null,
+      members: [],
+      teamInvitations: [],
+      incomingInvitations,
+      changeRequests: [],
+    };
+  }
+
+  const teamId = String(myMembership.team_id);
+
+  const [{ data: teamData }, { data: membersRaw }, { data: sentInvRaw }, { data: reqRaw }] =
+    await Promise.all([
+      supabase.from('teams').select('*').eq('id', teamId).single(),
+      supabase
+        .from('team_members')
+        .select(
+          'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study)'
+        )
+        .eq('team_id', teamId)
+        .order('role', { ascending: true })
+        .order('joined_at', { ascending: true }),
+      supabase
+        .from('team_invitations')
+        .select('*')
+        .eq('team_id', teamId)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('post_registration_change_requests')
+        .select('*')
+        .eq('team_id', teamId)
+        .order('created_at', { ascending: false }),
+    ]);
+
+  const members: TeamMemberView[] = (membersRaw ?? []).map((row: Record<string, unknown>) => {
+    const sp = (row.student_profiles as Record<string, unknown>) || {};
+    return {
+      id: String(row.id),
+      team_id: String(row.team_id),
+      student_id: String(row.student_id),
+      role: row.role as 'leader' | 'member',
+      joined_at: String(row.joined_at),
+      full_name: String(sp.full_name ?? ''),
+      roll_number: String(sp.roll_number ?? ''),
+      email: String(sp.email ?? ''),
+      department_code: String(sp.department_code ?? ''),
+      section_code: String(sp.section_code ?? ''),
+      year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+    };
+  });
+
+  return {
+    team: (teamData as Team) ?? null,
+    members,
+    teamInvitations: (sentInvRaw as TeamInvitationView[]) ?? [],
+    incomingInvitations,
+    changeRequests: (reqRaw as ChangeRequest[]) ?? [],
+  };
+}
+
+export async function createTeam(teamName: string): Promise<Team> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('create_team', { p_team_name: teamName.trim() });
+  if (error) throw error;
+  return data as Team;
+}
+
+export async function lookupStudentByRoll(rollNumber: string): Promise<InviteePreview | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('lookup_student_by_roll', {
+    p_roll_number: normalizeRollNumber(rollNumber),
+  });
+  if (error) throw error;
+  const rows = (data as InviteePreview[]) ?? [];
+  return rows[0] ?? null;
+}
+
+export async function sendTeamInvitation(teamId: string, rollNumber: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('send_team_invitation', {
+    p_team_id: teamId,
+    p_roll_number: normalizeRollNumber(rollNumber),
+  });
+  if (error) throw error;
+}
+
+export async function respondTeamInvitation(invitationId: string, accept: boolean): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('respond_team_invitation', {
+    p_invitation_id: invitationId,
+    p_accept: accept,
+  });
+  if (error) throw error;
+}
+
+export async function cancelTeamInvitation(invitationId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('cancel_team_invitation', {
+    p_invitation_id: invitationId,
+  });
+  if (error) throw error;
+}
+
+export async function removeTeamMember(teamId: string, memberStudentId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('remove_team_member', {
+    p_team_id: teamId,
+    p_member_student_id: memberStudentId,
+  });
+  if (error) throw error;
+}
+
+export async function leaveTeam(teamId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('leave_team', { p_team_id: teamId });
+  if (error) throw error;
+}
+
+export async function transferLeadership(teamId: string, newLeaderId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('transfer_team_leadership', {
+    p_team_id: teamId,
+    p_new_leader_id: newLeaderId,
+  });
+  if (error) throw error;
+}
+
+export async function selectTeamProblemStatement(teamId: string, psId: number): Promise<Team> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('select_team_problem_statement', {
+    p_team_id: teamId,
+    p_ps_id: psId,
+  });
+  if (error) throw error;
+  return data as Team;
+}
+
+export async function submitFinalRegistration(
+  teamId: string,
+  declarationText: string,
+  cancelPendingInvites: boolean
+): Promise<Team> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('submit_final_registration', {
+    p_team_id: teamId,
+    p_declaration_text: declarationText,
+    p_cancel_pending_invites: cancelPendingInvites,
+  });
+  if (error) throw error;
+
+  // Optional Edge Function confirmation log (best-effort, non-blocking)
+  try {
+    await client.functions.invoke('send-registration-confirmation', {
+      body: { teamId },
+    });
+  } catch {
+    // Non-fatal if Edge Function is not deployed yet
+  }
+
+  return data as Team;
+}
+
+export async function submitChangeRequest(
+  teamId: string,
+  requestType: ChangeRequestType,
+  payload: Record<string, unknown>,
+  reason: string
+): Promise<ChangeRequest> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('submit_change_request', {
+    p_team_id: teamId,
+    p_request_type: requestType,
+    p_payload: payload,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  return data as ChangeRequest;
+}
+
+// =========================================================
+// ADMIN API SERVICES
+// =========================================================
+export async function fetchAdminSnapshot(): Promise<{
+  students: StudentProfile[];
+  teams: (Team & { member_count: number })[];
+  memberships: TeamMemberView[];
+  changeRequests: ChangeRequest[];
+  auditLogs: AuditLogEntry[];
+  settings: EventSettings | null;
+  resources: OfficialResource[];
+  problems: ProblemStatement[];
+}> {
+  const client = requireSupabase();
+
+  const [
+    { data: students },
+    { data: teams },
+    { data: membershipsRaw },
+    { data: changeRequests },
+    { data: auditLogs },
+    settings,
+    resources,
+    problems,
+  ] = await Promise.all([
+    client.from('student_profiles').select('*').order('created_at', { ascending: false }),
+    client.from('teams').select('*').order('created_at', { ascending: false }),
+    client
+      .from('team_members')
+      .select(
+        'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study)'
+      ),
+    client
+      .from('post_registration_change_requests')
+      .select('*, teams:team_id(team_code, team_name)')
+      .order('created_at', { ascending: false }),
+    client.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100),
+    fetchEventSettings(),
+    fetchOfficialResources(),
+    fetchProblemStatements(),
+  ]);
+
+  const memberships: TeamMemberView[] = (membershipsRaw ?? []).map((row: Record<string, unknown>) => {
+    const sp = (row.student_profiles as Record<string, unknown>) || {};
+    return {
+      id: String(row.id),
+      team_id: String(row.team_id),
+      student_id: String(row.student_id),
+      role: row.role as 'leader' | 'member',
+      joined_at: String(row.joined_at),
+      full_name: String(sp.full_name ?? ''),
+      roll_number: String(sp.roll_number ?? ''),
+      email: String(sp.email ?? ''),
+      department_code: String(sp.department_code ?? ''),
+      section_code: String(sp.section_code ?? ''),
+      year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+    };
+  });
+
+  const counts = new Map<string, number>();
+  memberships.forEach((m) => counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1));
+
+  const enrichedTeams = ((teams as Team[]) ?? []).map((t) => ({
+    ...t,
+    member_count: counts.get(t.id) ?? 0,
+  }));
+
+  const enrichedRequests = (changeRequests ?? []).map((r: Record<string, unknown>) => {
+    const teamRel = r.teams as { team_code?: string; team_name?: string } | null;
+    return {
+      ...(r as unknown as ChangeRequest),
+      team_code: teamRel?.team_code,
+      team_name: teamRel?.team_name,
+    };
+  });
+
+  return {
+    students: (students as StudentProfile[]) ?? [],
+    teams: enrichedTeams,
+    memberships,
+    changeRequests: enrichedRequests,
+    auditLogs: (auditLogs as AuditLogEntry[]) ?? [],
+    settings,
+    resources,
+    problems,
+  };
+}
+
+export async function adminUpdateEventSettings(
+  enabled: boolean,
+  opensAt: string | null,
+  closesAt: string | null
+): Promise<EventSettings> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('admin_update_event_settings', {
+    p_registration_enabled: enabled,
+    p_opens_at: opensAt || null,
+    p_closes_at: closesAt || null,
+  });
+  if (error) throw error;
+  return data as EventSettings;
+}
+
+export async function adminReviewChangeRequest(
+  requestId: string,
+  decision: 'approved' | 'rejected',
+  adminNotes: string
+): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_review_change_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_admin_notes: adminNotes || null,
+  });
+  if (error) throw error;
+}
+
+export async function adminToggleProblemStatement(psId: number, isActive: boolean): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_toggle_problem_statement', {
+    p_ps_id: psId,
+    p_is_active: isActive,
+  });
+  if (error) throw error;
+}
+
+export async function adminSetStudentSuspended(studentId: string, suspended: boolean): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_set_student_suspended', {
+    p_student_id: studentId,
+    p_is_suspended: suspended,
+  });
+  if (error) throw error;
+}
+
+export async function adminUpdateResourceUrl(
+  resourceKey: 'guidelines_pdf' | 'template_pptx',
+  publicUrl: string,
+  filename: string
+): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_update_resource', {
+    p_resource_key: resourceKey,
+    p_public_url: publicUrl,
+    p_storage_path: null,
+    p_filename: filename,
+  });
+  if (error) throw error;
+}
+
+export async function adminImportRosterRows(
+  rows: {
+    email: string;
+    roll_number: string;
+    full_name: string;
+    department_code: string;
+    section_code: string;
+    year_of_study: 2 | 3;
+  }[]
+): Promise<number> {
+  const client = requireSupabase();
+  const { error } = await client
+    .from('student_eligibility_roster')
+    .upsert(rows, { onConflict: 'email' });
+  if (error) throw error;
+  return rows.length;
+}

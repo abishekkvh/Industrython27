@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import { AUTH_CONFIG, ROLL_NUMBER_CONFIG, TEAM_RULES } from '../config/constants';
+import type { StudyYear } from '../types/database';
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/**
+ * Strict domain check: rejects lookalike domains, subdomains, or extra @ symbols.
+ */
+export function isAllowedMepcoEmail(raw: string): boolean {
+  const email = normalizeEmail(raw);
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [localPart, domainPart] = parts;
+  if (!localPart || !/^[a-z0-9._+-]+$/i.test(localPart)) return false;
+  return `@${domainPart}` === AUTH_CONFIG.allowedEmailDomain;
+}
+
+export function normalizeRollNumber(raw: string): string {
+  return raw.trim().toUpperCase().replace(/\s+/g, '');
+}
+
+export function deriveYearFromRoll(rawRoll: string): StudyYear | null {
+  const normalized = normalizeRollNumber(rawRoll);
+  if (!ROLL_NUMBER_CONFIG.pattern.test(normalized)) return null;
+  const prefix = normalized.slice(0, 2) as keyof typeof ROLL_NUMBER_CONFIG.prefixToYear;
+  return ROLL_NUMBER_CONFIG.prefixToYear[prefix] ?? null;
+}
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter your college email address.')
+  .email('Enter a valid email address.')
+  .refine(isAllowedMepcoEmail, {
+    message: `Only official ${AUTH_CONFIG.allowedEmailDomain} college email addresses are permitted.`,
+  });
+
+export const otpSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Enter the 6-digit numerical OTP sent to your college email.');
+
+export const rollNumberSchema = z
+  .string()
+  .transform(normalizeRollNumber)
+  .refine((val) => val.length >= 3 && val.length <= ROLL_NUMBER_CONFIG.maxLength, {
+    message: `Roll number must be 3 to ${ROLL_NUMBER_CONFIG.maxLength} characters.`,
+  })
+  .refine((val) => ROLL_NUMBER_CONFIG.pattern.test(val), {
+    message: 'Roll number must start with 24 (3rd Year) or 25 (2nd Year) followed by alphanumeric characters.',
+  });
+
+export const profileSchema = z.object({
+  full_name: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters.')
+    .max(80, 'Full name must be 80 characters or fewer.')
+    .regex(/^[a-zA-Z.\s'-]+$/, 'Use letters, spaces, periods, apostrophes, or hyphens only.'),
+  roll_number: rollNumberSchema,
+  department_code: z.string().min(1, 'Select your academic department.'),
+  section_code: z.string().min(1, 'Select your section.'),
+});
+
+export type ProfileFormValues = z.infer<typeof profileSchema>;
+
+export const teamNameSchema = z.object({
+  team_name: z
+    .string()
+    .trim()
+    .min(TEAM_RULES.teamNameMinLength, `Team name must be at least ${TEAM_RULES.teamNameMinLength} characters.`)
+    .max(TEAM_RULES.teamNameMaxLength, `Team name must be ${TEAM_RULES.teamNameMaxLength} characters or fewer.`)
+    .regex(/^[a-zA-Z0-9\s\-_&'.]+$/, 'Team name contains unsupported characters.'),
+});
+
+export type TeamNameFormValues = z.infer<typeof teamNameSchema>;

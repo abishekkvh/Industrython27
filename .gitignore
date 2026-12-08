@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build & Cache
+dist/
+dist-ssr/
+*.local
+.vite/
+*.tsbuildinfo
+
+# Environment variables (never commit real keys or service-role secrets)
+.env
+.env.*
+!.env.example
+
+# Supabase local temp
+supabase/.temp/
+
+# OS & Editor
+.DS_Store
+*.log
