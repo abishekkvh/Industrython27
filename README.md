@@ -1,5 +1,7 @@
 # MEPCO INDUSTRYTHON 2027
 
+Current launch verification: [production backend, protected backup/restore and handover evidence](docs/production-launch.md). The earlier dated NO-GO sections below are historical and superseded by the owner-authorized launch verification; real-account/device tests remain explicitly deferred.
+
 Existing React + TypeScript + Vite application for Mepco Schlenk Engineering College. Production: https://industrython27.vercel.app. Repository: https://github.com/abishekkvh/Industrython27.
 
 ## Architecture
@@ -55,11 +57,11 @@ Migration files are ordered and immutable once applied:
 | 008 | Unified workspace operations: rename/disband, draft window enforcement, leadership notifications, lock ordering, final registration validation |
 | 009 | Explicit RPC/table/default privileges, independent verified-caller guards, null-safe authorization and private helpers |
 
-007, 008 and 009 are pending local changes until explicitly approved and applied. They do not seed/reset data, rewrite student profiles, change registration windows, or modify Auth settings/RLS policies.
+007, 008 and 009 are now recorded remotely and their live definitions/permissions have been verified against the reviewed files. They do not seed/reset data, rewrite student profiles, change registration windows, or modify Auth settings/RLS policies.
 
 For a **new isolated development database only**, apply all migrations in order and then `supabase/seed.sql`. The seed supplies departments, sections, settings, resource placeholders, and 22 problem statements. Do not seed/reset the existing production project as part of an upgrade.
 
-Production Supabase project: `Industrython27`, reference `vedudhrvicoovqgqovwj`. Once CLI authentication is available, inspect `supabase migration list --linked` and deployed function signatures/definitions/grants before planning an upgrade. Local `.temp` link metadata is not proof that migrations are applied. Never repair migration history or replay old migrations blindly.
+Production Supabase project: `Industrython27`, reference `vedudhrvicoovqgqovwj`. CLI authentication is available; inspect `supabase migration list --linked` and deployed function signatures/definitions/grants before planning an upgrade. Local `.temp` link metadata is not proof that migrations are applied. Never repair migration history or replay old migrations blindly.
 
 ## Google OAuth and admin access
 

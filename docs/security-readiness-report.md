@@ -1,5 +1,7 @@
 # Security hardening and recovery readiness — 9 December 2026
 
+Historical pre-launch report. See [the subsequent owner-authorized production verification](production-launch.md) for the current backend/backup status and accepted real-account testing deferrals.
+
 **Recommendation: NO-GO for production rollout.** Local authorization hardening and dependency remediation are implemented and verified. Production still has the pre-009 exposure because no migration is authorized/applied. A verified production backup and hosted authenticated staging/restore checks remain outstanding. This report does not request or imply production approval.
 
 ## Root cause and correction
