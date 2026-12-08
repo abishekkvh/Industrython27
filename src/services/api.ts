@@ -152,29 +152,15 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
     };
   }
 
-  // Incoming invitations for this student
-  const { data: incomingRaw } = await supabase
-    .from('team_invitations')
-    .select('*, teams:team_id(team_code, team_name)')
-    .eq('invited_student_id', userId)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false });
+  // Incoming invitations for this student (via secure RPC with leader name)
+  const { data: incomingRpc } = await supabase.rpc('get_my_incoming_invitations');
 
-  const incomingInvitations: TeamInvitationView[] = (incomingRaw ?? []).map((row: Record<string, unknown>) => {
-    const teamRel = row.teams as { team_code?: string; team_name?: string } | null;
-    return {
-      id: String(row.id),
-      team_id: String(row.team_id),
-      team_code: teamRel?.team_code,
-      team_name: teamRel?.team_name,
-      invited_by: String(row.invited_by),
-      invited_student_id: String(row.invited_student_id),
-      invited_roll_number: String(row.invited_roll_number),
-      status: row.status as TeamInvitationView['status'],
-      created_at: String(row.created_at),
-      responded_at: row.responded_at ? String(row.responded_at) : null,
-    };
-  });
+  const incomingInvitations: TeamInvitationView[] = ((incomingRpc as TeamInvitationView[]) ?? []).map(
+    (row) => ({
+      ...row,
+      responded_at: row.responded_at ?? null,
+    })
+  );
 
   // Active membership for this student
   const { data: myMembership } = await supabase
@@ -201,16 +187,12 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
       supabase
         .from('team_members')
         .select(
-          'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study)'
+          'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study, avatar_url)'
         )
         .eq('team_id', teamId)
         .order('role', { ascending: true })
         .order('joined_at', { ascending: true }),
-      supabase
-        .from('team_invitations')
-        .select('*')
-        .eq('team_id', teamId)
-        .order('created_at', { ascending: false }),
+      supabase.rpc('get_team_invitations_with_details', { p_team_id: teamId }),
       supabase
         .from('post_registration_change_requests')
         .select('*')
@@ -232,6 +214,7 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
       year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
   });
 
@@ -435,6 +418,7 @@ export async function fetchAdminSnapshot(): Promise<{
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
       year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
   });
 

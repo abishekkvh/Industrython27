@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
-import { downloadCsv, formatISTDateTime } from '../lib/format';
+import {
+  downloadCsv,
+  formatISTDateTime,
+  fromISTDateTimeLocal,
+  getErrorMessage,
+  toISTDateTimeLocal,
+} from '../lib/format';
 import { normalizeEmail, normalizeRollNumber } from '../lib/validation';
 import {
   adminImportRosterRows,
@@ -59,15 +65,15 @@ export function AdminPage() {
       setSnapshot(data);
       if (data.settings) {
         setRegEnabled(data.settings.registration_enabled);
-        setOpensAt(data.settings.registration_opens_at ?? '');
-        setClosesAt(data.settings.registration_closes_at ?? '');
+        setOpensAt(toISTDateTimeLocal(data.settings.registration_opens_at));
+        setClosesAt(toISTDateTimeLocal(data.settings.registration_closes_at));
       }
       const pdf = data.resources.find((r) => r.resource_key === 'guidelines_pdf');
       const pptx = data.resources.find((r) => r.resource_key === 'template_pptx');
       setPdfUrl(pdf?.public_url ?? '');
       setPptxUrl(pptx?.public_url ?? '');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to load admin snapshot.');
+      setErrorMsg(getErrorMessage(err, 'Unable to load admin snapshot.'));
     } finally {
       setLoading(false);
     }
@@ -82,11 +88,15 @@ export function AdminPage() {
     setErrorMsg(null);
     setInfoMsg(null);
     try {
-      await adminUpdateEventSettings(regEnabled, opensAt || null, closesAt || null);
+      await adminUpdateEventSettings(
+        regEnabled,
+        fromISTDateTimeLocal(opensAt),
+        fromISTDateTimeLocal(closesAt)
+      );
       await loadSnapshot();
       setInfoMsg('Event registration window updated.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update registration window.');
+      setErrorMsg(getErrorMessage(err, 'Failed to update registration window.'));
     }
   };
 
@@ -491,11 +501,11 @@ export function AdminPage() {
 
                   <div className="field-group">
                     <label className="field-label" htmlFor="opens-at">
-                      Opens At (ISO timestamp, e.g. 2027-02-01T09:00:00+05:30)
+                      Opens At (Asia/Kolkata IST — Optional)
                     </label>
                     <input
                       id="opens-at"
-                      type="text"
+                      type="datetime-local"
                       className="field-input"
                       value={opensAt}
                       onChange={(e) => setOpensAt(e.target.value)}
@@ -504,15 +514,18 @@ export function AdminPage() {
 
                   <div className="field-group">
                     <label className="field-label" htmlFor="closes-at">
-                      Closes At (ISO timestamp, e.g. 2027-02-18T17:00:00+05:30)
+                      Closes At (Asia/Kolkata IST — Optional)
                     </label>
                     <input
                       id="closes-at"
-                      type="text"
+                      type="datetime-local"
                       className="field-input"
                       value={closesAt}
                       onChange={(e) => setClosesAt(e.target.value)}
                     />
+                    <span className="field-hint">
+                      Leave dates empty to open registration immediately until manually closed.
+                    </span>
                   </div>
 
                   <button type="submit" className="btn-primary-blue">

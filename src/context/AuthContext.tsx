@@ -221,6 +221,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [activeUserId, refreshUserState]);
 
+  // Realtime subscription for team roster & invitation changes
+  const activeTeamId = team?.id ?? null;
+  useEffect(() => {
+    if (!supabase || !activeUserId) return;
+
+    const teamChannel = supabase.channel(`team-sync:${activeUserId}`);
+
+    if (activeTeamId) {
+      teamChannel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'team_members', filter: `team_id=eq.${activeTeamId}` },
+          () => {
+            void refreshUserState();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'team_invitations', filter: `team_id=eq.${activeTeamId}` },
+          () => {
+            void refreshUserState();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'teams', filter: `id=eq.${activeTeamId}` },
+          () => {
+            void refreshUserState();
+          }
+        );
+    } else {
+      teamChannel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'team_invitations', filter: `invited_student_id=eq.${activeUserId}` },
+        () => {
+          void refreshUserState();
+        }
+      );
+    }
+
+    teamChannel.subscribe();
+
+    return () => {
+      void supabase?.removeChannel(teamChannel);
+    };
+  }, [activeUserId, activeTeamId, refreshUserState]);
+
   const markNotificationRead = useCallback(async (notificationId: string) => {
     setNotifications((prev) =>
       prev.map((n) =>

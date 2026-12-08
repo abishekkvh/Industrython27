@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationBell } from './NotificationBell';
@@ -10,8 +10,29 @@ interface PortalLayoutProps {
 export function PortalLayout({ children }: PortalLayoutProps) {
   const { user, profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [menuOpen]);
 
   const handleLogout = async () => {
+    setMenuOpen(false);
     await logout();
     navigate('/login');
   };
@@ -25,11 +46,13 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     (user?.user_metadata?.picture as string | undefined) ||
     null;
 
+  const displayName = profile?.full_name || (user?.user_metadata?.full_name as string | undefined) || 'Student';
+
   return (
     <div className="portal-page">
       <header className="portal-topbar">
         <div className="portal-topbar-inner">
-          <Link to="/" className="brand-wordmark" aria-label="MEPCO INDUSTRYTHON 2027 Home">
+          <Link to="/" className="portal-brand-wordmark" aria-label="MEPCO INDUSTRYTHON 2027 Home">
             <span className="brand-icon" aria-hidden="true">
               <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path
@@ -38,9 +61,9 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                 />
               </svg>
             </span>
-            <span className="brand-text">
-              <span className="brand-name">industrython</span>
-              <span className="brand-year">&rsquo;27</span>
+            <span>
+              <span className="portal-brand-name">industrython</span>
+              <span className="portal-brand-year">&rsquo;27</span>
             </span>
           </Link>
 
@@ -52,7 +75,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
               Dashboard
             </NavLink>
             <NavLink to="/team" className={navClass}>
-              Team
+              My Team
             </NavLink>
             <NavLink to="/register" className={navClass}>
               Register
@@ -66,24 +89,59 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
           <div className="portal-user-bar">
             {user && <NotificationBell />}
-            <span className="portal-user-chip" title={user?.email ?? ''}>
-              {avatarUrl && (
-                <img src={avatarUrl} alt="" className="portal-user-avatar" referrerPolicy="no-referrer" />
+
+            <div className="profile-menu-wrap" ref={profileRef}>
+              <button
+                type="button"
+                className="portal-user-chip"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMenuOpen((prev) => !prev)}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" className="portal-user-avatar" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="portal-user-initial" aria-hidden="true">
+                    {displayName[0]?.toUpperCase() ?? 'S'}
+                  </span>
+                )}
+                <span className="portal-user-chip-label">
+                  {profile?.roll_number ? profile.roll_number : displayName}
+                </span>
+                <span aria-hidden="true" style={{ fontSize: '0.68rem', opacity: 0.85 }}>
+                  ▾
+                </span>
+              </button>
+
+              {menuOpen && (
+                <div className="profile-dropdown" role="menu">
+                  <div className="profile-dropdown-head">
+                    <strong>{displayName}</strong>
+                    <span>{user?.email ?? ''}</span>
+                    {profile?.roll_number && (
+                      <div className="profile-dropdown-meta">
+                        {profile.roll_number} &bull; {profile.department_code} &bull;{' '}
+                        {profile.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+                        {profile.section_code ? ` · Sec ${profile.section_code}` : ''}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="profile-dropdown-signout"
+                    onClick={handleLogout}
+                  >
+                    Sign out
+                  </button>
+                </div>
               )}
-              <span>
-                {profile?.roll_number
-                  ? `${profile.roll_number} · ${profile.full_name}`
-                  : user?.email ?? 'Authenticated'}
-              </span>
-            </span>
-            <button type="button" className="portal-logout-btn" onClick={handleLogout}>
-              Sign out
-            </button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="portal-main">{children}</main>
+      <main className="portal-main page-fade-in">{children}</main>
     </div>
   );
 }

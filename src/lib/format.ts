@@ -37,6 +37,54 @@ export function formatISTDateTime(isoString: string | null | undefined): string 
   }).format(date);
 }
 
+export function formatRelativeTime(isoString: string | null | undefined): string {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSec < 45) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return formatISTDateTime(isoString);
+}
+
+/**
+ * Converts an ISO timestamp into "YYYY-MM-DDTHH:mm" in Asia/Kolkata for <input type="datetime-local">.
+ */
+export function toISTDateTimeLocal(isoString: string | null | undefined): string {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: EVENT_INFO.timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`;
+}
+
+/**
+ * Converts a "YYYY-MM-DDTHH:mm" Asia/Kolkata picker value to an ISO-8601 string with +05:30 offset.
+ */
+export function fromISTDateTimeLocal(localValue: string): string | null {
+  const trimmed = localValue.trim();
+  if (!trimmed) return null;
+  const isoCandidate = `${trimmed}:00+05:30`;
+  const parsed = new Date(isoCandidate);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
 export function isRegistrationWindowOpen(settings: EventSettings | null): {
   open: boolean;
   reason: string;

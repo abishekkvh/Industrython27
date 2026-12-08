@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { formatISTDateTime, getErrorMessage } from '../../lib/format';
+import { formatISTDateTime, formatRelativeTime, getErrorMessage } from '../../lib/format';
 import { respondTeamInvitation } from '../../services/api';
 import type { AppNotification, NotificationType } from '../../types/database';
 
@@ -167,7 +167,9 @@ export function NotificationBell() {
                         {!notif.is_read && <span className="notif-unread-dot" aria-label="Unread" />}
                       </div>
                       <p>{notif.message}</p>
-                      <span className="notif-time">{formatISTDateTime(notif.created_at)}</span>
+                      <span className="notif-time" title={formatISTDateTime(notif.created_at)}>
+                        {formatRelativeTime(notif.created_at)}
+                      </span>
 
                       <div className="notif-actions">
                         {isPendingInvite && invitationId && (

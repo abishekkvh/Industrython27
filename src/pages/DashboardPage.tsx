@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../components/layout/PortalLayout';
+import { MissionJourney } from '../components/portal/MissionJourney';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
@@ -54,10 +55,6 @@ export function DashboardPage() {
     ? problems.find((p) => p.id === team.selected_ps_id) ?? null
     : null;
   const isLeader = Boolean(profile && team && team.leader_id === profile.id);
-
-  const stepTeamDone = Boolean(team && members.length >= TEAM_RULES.minConfirmedMembers);
-  const stepChallengeDone = Boolean(team?.selected_ps_id);
-  const stepRegisteredDone = team?.status === 'registered';
 
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,45 +131,7 @@ export function DashboardPage() {
       </section>
 
       {/* 4-Step Flight Journey */}
-      <section className="journey-strip" aria-label="Registration progress">
-        <div className="journey-step is-done">
-          <span className="journey-num">✓</span>
-          <div>
-            <strong>Complete Profile</strong>
-            <span>{profile?.roll_number} verified</span>
-          </div>
-        </div>
-
-        <div className={`journey-step ${stepTeamDone ? 'is-done' : 'is-current'}`}>
-          <span className="journey-num">{stepTeamDone ? '✓' : '2'}</span>
-          <div>
-            <strong>Form Your Team</strong>
-            <span>
-              {team
-                ? `${members.length} of ${TEAM_RULES.minConfirmedMembers}–${TEAM_RULES.maxConfirmedMembers} joined`
-                : `${TEAM_RULES.minConfirmedMembers}–${TEAM_RULES.maxConfirmedMembers} members`}
-            </span>
-          </div>
-        </div>
-
-        <div className={`journey-step ${stepChallengeDone ? 'is-done' : team ? 'is-current' : ''}`}>
-          <span className="journey-num">{stepChallengeDone ? '✓' : '3'}</span>
-          <div>
-            <strong>Choose a Challenge</strong>
-            <span>
-              {selectedProblem ? `#${String(selectedProblem.id).padStart(2, '0')} selected` : '22 statements'}
-            </span>
-          </div>
-        </div>
-
-        <div className={`journey-step ${stepRegisteredDone ? 'is-done' : stepTeamDone && stepChallengeDone ? 'is-current' : ''}`}>
-          <span className="journey-num">{stepRegisteredDone ? '✓' : '4'}</span>
-          <div>
-            <strong>Confirm Registration</strong>
-            <span>{stepRegisteredDone ? team?.team_code : 'Lock team entry'}</span>
-          </div>
-        </div>
-      </section>
+      <MissionJourney profile={profile} team={team} members={members} />
 
       {errorMsg && (
         <div className="alert-banner alert-error" role="alert">

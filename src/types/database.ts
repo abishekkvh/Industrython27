@@ -84,6 +84,7 @@ export interface TeamMemberView {
   department_code: string;
   section_code: string;
   year_of_study: StudyYear;
+  avatar_url?: string | null;
 }
 
 export type InvitationStatus =

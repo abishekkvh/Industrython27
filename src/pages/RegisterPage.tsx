@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../components/layout/PortalLayout';
+import { MissionJourney } from '../components/portal/MissionJourney';
 import { TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
-import { ALL_PROBLEMS } from '../data/problems';
+import { ALL_PROBLEMS, DOMAIN_THEME_MAP } from '../data/problems';
 import { getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { fetchProblemStatements, submitFinalRegistration } from '../services/api';
@@ -90,20 +91,23 @@ export function RegisterPage() {
 
   return (
     <PortalLayout>
-      <section className="portal-hero-banner">
-        <div>
-          <span className="status-badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-            {team.team_code} &bull; Final Review
-          </span>
-          <h1>Final Registration Submission</h1>
-          <p>Review your confirmed roster and selected problem statement before locking registration.</p>
-        </div>
-        <div>
-          <span className={`status-badge ${regOpen ? 'badge-registered' : 'badge-rejected'}`}>
-            {regOpen ? 'Window Open' : 'Window Closed'}
-          </span>
+      <section className="mission-header" style={{ marginBottom: '1.25rem' }}>
+        <div className="mission-header-main">
+          <div className="mission-kicker-row">
+            <span className="mission-code-badge">{team.team_code}</span>
+            <span className={`status-badge ${regOpen ? 'badge-registered' : 'badge-rejected'}`}>
+              {regOpen ? 'Registration Open' : 'Registration Closed'}
+            </span>
+          </div>
+          <p className="mission-tagline">Final pre-flight check.</p>
+          <h1>Confirm {team.team_name}</h1>
+          <p className="mission-subline">
+            Verify your crew and selected challenge before locking your official entry.
+          </p>
         </div>
       </section>
+
+      <MissionJourney profile={profile} team={team} members={members} />
 
       {errorMsg && (
         <div className="alert-banner alert-error" role="alert">
@@ -126,10 +130,30 @@ export function RegisterPage() {
       <div className="dash-grid">
         <div className="portal-card dash-col-6">
           <div className="portal-card-head">
-            <h2>Registration Readiness Checklist</h2>
+            <h2>Selected Challenge &amp; Readiness</h2>
+            <Link to="/team" className="btn-soft">
+              Back to My Team
+            </Link>
           </div>
 
-          <div className="member-list">
+          {selectedProblem && (
+            <div
+              className="selected-ps-showcase"
+              data-domain-theme={DOMAIN_THEME_MAP[selectedProblem.domain]}
+              style={{ marginBottom: '1rem' }}
+            >
+              <div className="selected-ps-head">
+                <span className="ps-badge">{selectedProblem.domain}</span>
+                <span className="challenge-num-badge">
+                  #{String(selectedProblem.id).padStart(2, '0')}
+                </span>
+              </div>
+              <h3>{selectedProblem.title}</h3>
+              <p>{selectedProblem.demo}</p>
+            </div>
+          )}
+
+          <div className="readiness-list">
             <div className="member-row">
               <div className="member-info">
                 <strong>Team Leader Authority</strong>
@@ -188,19 +212,37 @@ export function RegisterPage() {
           </div>
 
           <div className="member-list" style={{ marginBottom: '1rem' }}>
-            {members.map((m) => (
-              <div key={m.id} className="member-row">
-                <div className="member-info">
-                  <strong>
-                    {m.full_name} ({m.roll_number})
-                  </strong>
-                  <span>
-                    {m.department_code}-{m.section_code} &bull; {m.year_of_study} Year &bull;{' '}
-                    {m.role.toUpperCase()}
-                  </span>
+            {members.map((m) => {
+              const initials = m.full_name
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() ?? '')
+                .join('');
+              return (
+                <div key={m.id} className="member-row">
+                  <div className="member-info-with-avatar">
+                    {m.avatar_url ? (
+                      <img src={m.avatar_url} alt="" className="crew-avatar-img" style={{ inlineSize: 36, blockSize: 36 }} referrerPolicy="no-referrer" />
+                    ) : (
+                      <span className="member-avatar-circle" aria-hidden="true">
+                        {initials || 'M'}
+                      </span>
+                    )}
+                    <div className="member-info">
+                      <strong>
+                        {m.full_name} ({m.roll_number})
+                      </strong>
+                      <span>
+                        {m.department_code}-{m.section_code} &bull;{' '}
+                        {m.year_of_study === 3 ? '3rd Year' : '2nd Year'} &bull;{' '}
+                        {m.role === 'leader' ? 'Leader' : 'Member'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <form onSubmit={handleSubmitRegistration} noValidate>
@@ -249,10 +291,10 @@ export function RegisterPage() {
 
             <button
               type="submit"
-              className="btn-primary-blue btn-full"
+              className="cta-yellow btn-full"
               disabled={!canSubmit || submitting}
             >
-              {submitting ? 'Locking Registration...' : 'Lock & Submit Final Registration'}
+              {submitting ? 'Locking Registration...' : 'Confirm & Lock Registration'}
             </button>
           </form>
         </div>
