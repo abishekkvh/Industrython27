@@ -11,6 +11,7 @@ BEGIN
 END $$;
 CREATE FUNCTION public.test_user(n INTEGER) RETURNS UUID LANGUAGE sql IMMUTABLE AS $$ SELECT ('00000000-0000-0000-0000-' || lpad(n::TEXT,12,'0'))::UUID $$;
 CREATE FUNCTION public.test_login(n INTEGER) RETURNS VOID LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', public.test_user(n)::TEXT, false) $$;
+GRANT EXECUTE ON FUNCTION public.test_assert(BOOLEAN,TEXT), public.test_fails(TEXT,TEXT), public.test_user(INTEGER), public.test_login(INTEGER) TO authenticated;
 INSERT INTO auth.users(id,email) SELECT public.test_user(n), 'student' || n || '@mepcoeng.ac.in' FROM generate_series(1,40) n;
 INSERT INTO public.student_profiles(id,email,full_name,roll_number,department_code,section_code,year_of_study)
   SELECT id,email,'Student '||n,'25T'||lpad(n::TEXT,3,'0'),'CSE','A',2 FROM generate_series(1,19) n JOIN auth.users ON id=public.test_user(n);
@@ -202,12 +203,17 @@ SELECT public.test_assert(EXISTS(SELECT 1 FROM public.team_members WHERE team_id
 DROP TRIGGER test_notification_failure ON public.notifications;
 SELECT public.admin_review_change_request(:'atomic_request','approved',NULL);
 
--- Authenticated clients cannot bypass RPCs with direct writes through RLS.
+-- Exercise RLS independently by temporarily granting INSERT in this rollback-only test.
+-- Normal clients have no INSERT privilege on teams after 009.
+GRANT INSERT ON public.teams TO authenticated;
+GRANT USAGE ON SEQUENCE public.team_code_seq TO authenticated;
 SET ROLE authenticated;
 SELECT public.test_login(1);
 SELECT public.test_fails($q$INSERT INTO public.teams(team_name,leader_id) VALUES('RLS bypass',public.test_user(1))$q$, 'row-level security');
 SELECT public.test_assert(NOT EXISTS(SELECT 1 FROM public.notifications WHERE recipient_id <> public.test_user(1)), 'notification recipients isolated');
 RESET ROLE;
+REVOKE INSERT ON public.teams FROM authenticated;
+REVOKE USAGE ON SEQUENCE public.team_code_seq FROM authenticated;
 DELETE FROM public.team_members WHERE team_id=:'rollback_team';
 
 -- Registration window enforced for all draft settings mutations.

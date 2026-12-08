@@ -53,8 +53,9 @@ Migration files are ordered and immutable once applied:
 | 006 | Membership Realtime publication and detailed invitation reads |
 | 007 | Shared safe profile completion overloads, non-null roster verification, atomic admin change execution |
 | 008 | Unified workspace operations: rename/disband, draft window enforcement, leadership notifications, lock ordering, final registration validation |
+| 009 | Explicit RPC/table/default privileges, independent verified-caller guards, null-safe authorization and private helpers |
 
-007 and 008 are pending local changes until explicitly approved and applied. They do not seed/reset data, rewrite student profiles, change registration windows, or modify Auth settings/RLS policies.
+007, 008 and 009 are pending local changes until explicitly approved and applied. They do not seed/reset data, rewrite student profiles, change registration windows, or modify Auth settings/RLS policies.
 
 For a **new isolated development database only**, apply all migrations in order and then `supabase/seed.sql`. The seed supplies departments, sections, settings, resource placeholders, and 22 problem statements. Do not seed/reset the existing production project as part of an upgrade.
 
@@ -90,7 +91,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-`test:db` requires local PostgreSQL binaries (`initdb`, `pg_ctl`, `psql`) and Python 3. It creates a disposable cluster under `/tmp`, supplies a minimal Supabase Auth/role harness, applies migrations/seed only there, runs SQL regressions and independent-session races, and removes the cluster. It never reads `.env` or connects to production. It is not a complete hosted Supabase emulator.
+`test:db` requires local PostgreSQL binaries (`initdb`, `pg_ctl`, `psql`, `pg_dump`, `pg_dumpall`, `pg_restore`) and Python 3. It creates a disposable cluster under `/tmp`, supplies a minimal Supabase Auth/role harness, applies migrations/seed only there, runs SQL regressions and independent-session races, and removes the cluster. It never reads `.env` or connects to production. It is not a complete hosted Supabase emulator.
 
 Vitest uses no live credentials. Playwright starts Vite on port 4173 with fixture-only Supabase settings, intercepts API/WebSocket requests, and uses synthetic sessions. It tests desktop/tablet/mobile workflows and saves screenshots under ignored `test-results/`. These tests do **not** verify live Google OAuth, hosted Realtime delivery, or deployed RLS. Perform those checks in an authorized staging environment with multiple real accounts before production rollout.
 
@@ -101,7 +102,7 @@ Vercel is linked to GitHub `main` per the project handover. `vercel.json` builds
 1. Finish local checks and review the migration diff. Keep the Git checkpoint.
 2. Authenticate Supabase securely; compare live migration history and deployed schema/functions with local migrations. Record existing registration settings without altering them and confirm a recoverable backup.
 3. Obtain explicit approval for the concrete migration and deployment plan. Do not push `main`, run `db push`, or deploy before approval.
-4. After approval, validate 007/008 on staging first, including real multi-account OAuth, RLS, Realtime, and registration flows. Resolve drift before applying only reviewed pending migrations to production.
+4. After approval, validate 007/008/009 on staging first, including real multi-account OAuth, RLS, Realtime, and registration flows. Resolve drift before applying only reviewed pending migrations to production.
 5. Apply backend migrations before deploying the frontend. Four-argument profile clients remain compatible via the safe wrapper; existing frontend RPC signatures are retained.
 6. Deploy the reviewed commit through the approved GitHub/Vercel workflow and perform read-only smoke checks. Preserve registration settings throughout. If frontend rollback is needed, redeploy the prior commit; do not blindly reverse migrations or restore over new production data.
 
@@ -111,7 +112,7 @@ The original static landing page is preserved in Git at `static-checkpoint`.
 
 Production execution is **not approved**. Checkpoint `b12678a` preserves the accepted unified workspace before mobile optimization. All review/test database operations remain local and disposable.
 
-The public production bundle `assets/index-D5KtrjPQ.js` was read without authentication; its SHA-256 and all 21 RPC names/parameter sets are recorded in `supabase/tests/deployed_frontend_rpc_contract.json`. `test:db` checks those contracts, authenticated execution privileges, and unchanged argument types/return shapes before and after 007/008. The old five-argument profile call remains valid; the four-argument compatibility wrapper uses the same validation. Existing team/invitation/admin RPC signatures and result shapes are retained. The existing `cancelled` status needs no schema/client enum change; no columns are removed. The old `/registration-success` notification destination remains supported.
+The public production bundle `assets/index-D5KtrjPQ.js` was read without authentication; its SHA-256 and all 21 RPC names/parameter sets are recorded in `supabase/tests/deployed_frontend_rpc_contract.json`. `test:db` checks those contracts, authenticated execution privileges, and unchanged argument types/return shapes before and after 007/008/009. The old five-argument profile call remains valid; the four-argument compatibility wrapper uses the same validation. Existing team/invitation/admin RPC signatures and result shapes are retained. The existing `cancelled` status needs no schema/client enum change; no columns are removed. The old `/registration-success` notification destination remains supported.
 
 Wire compatibility is not identical behavior: roster conflicts, unverified accounts, incomplete profiles, stale/no-op approvals, unauthorized finalization, and out-of-window draft mutations are deliberately rejected. The deployed frontend sends change requests as `requested_details` free text. Requests remain stored, but an admin cannot approve ambiguous text; reject and resubmit through the updated structured form. This is a release-coordination requirement, not a reason to retain a security bypass. After CLI access is restored, hosted schema/function/grant drift must still be inspected. The local PostgreSQL Auth harness does not establish hosted PostgREST or OAuth compatibility.
 
@@ -155,7 +156,7 @@ Production rollout is **NO-GO** pending the following findings. CLI authenticati
 
 A live metadata snapshot was compared with an isolated PostgreSQL reconstruction of 001–006: all 15 tables, 116 columns, 62 validated constraints, 31 valid indexes, 16 RLS policies, five application/domain triggers, and four Realtime publication entries match. All 31 application function/overload definitions, arguments, results, security modes and search-path configurations match; function owners are `postgres`. Both profile overloads have no external dependencies reported by `pg_depend`.
 
-The privilege comparison found a material platform-default difference: `anon` has effective EXECUTE on 17 RPCs for which migration 002 revokes only PUBLIC. Supabase explicitly grants default function EXECUTE to `anon` and `authenticated`, so revoking PUBLIC alone is insufficient. Mirroring live grants in the disposable local database confirmed anonymous problem-statement selection on a known draft-team UUID both before and after 007/008. `select_team_problem_statement` has no explicit null-user rejection, and `leader_id <> auth.uid()` evaluates to NULL for an anonymous caller, so its IF guard does not reject the call. No mutating RPC was tested remotely. A separate reviewed hardening migration must explicitly reject null identity, use null-safe authorization, restrict anonymous/public access to private and mutation RPCs, review future default grants, and preserve helper permissions needed by RLS. Local regressions must mirror hosted default ACLs. The pending 007/008 alone do not resolve this issue. See [Supabase function privileges](https://supabase.com/docs/guides/database/functions#function-privileges).
+The privilege comparison found a material platform-default difference: `anon` has effective EXECUTE on 17 RPCs for which migration 002 revokes only PUBLIC. Supabase explicitly grants default function EXECUTE to `anon` and `authenticated`, so revoking PUBLIC alone is insufficient. Mirroring live grants in the disposable local database confirmed anonymous problem-statement selection on a known draft-team UUID both before and after 007/008/009. `select_team_problem_statement` has no explicit null-user rejection, and `leader_id <> auth.uid()` evaluates to NULL for an anonymous caller, so its IF guard does not reject the call. No mutating RPC was tested remotely. A separate reviewed hardening migration must explicitly reject null identity, use null-safe authorization, restrict anonymous/public access to private and mutation RPCs, review future default grants, and preserve helper permissions needed by RLS. Local regressions must mirror hosted default ACLs. The pending 007/008 alone do not resolve this issue. See [Supabase function privileges](https://supabase.com/docs/guides/database/functions#function-privileges).
 
 There are also 90 additional table grants: TRUNCATE, REFERENCES and TRIGGER on the 15 application tables for both `anon` and `authenticated`. These roles cannot log in directly and have neither superuser nor BYPASSRLS, so this does not establish an anonymous HTTP TRUNCATE endpoint. Nevertheless, the privileges exceed application needs and should be removed in the hardening review. RLS does not itself govern TRUNCATE/REFERENCES. See [PostgreSQL row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html).
 
@@ -168,3 +169,13 @@ The branch-list API returned no branches. The safest practical authenticated sta
 A fresh npm audit still reports four affected dependency entries: Zod high, @vitest/mocker moderate, Tinypool critical, and Vitest critical through inherited findings. No versions changed. The reachability assessment and coordinated upgrade recommendations above remain applicable; no current application path from public browser input to the vulnerable development worker/mock infrastructure was found. These advisories remain open rather than patched.
 
 Required before a GO recommendation: locally fix/test the effective-privilege authorization gap; approve a revised migration set; establish and rehearse recovery; complete real hosted multi-account staging; resolve or explicitly accept the reviewed dependency risks; then obtain fresh explicit production approval. The current dry-run remains 007/008 only because no new hardening migration was created during this verification-only task.
+
+
+## Current security hardening review
+
+Migration 009 is local only. It removes unnecessary anonymous/client execution and table privileges while retaining public reference reads, pre-profile hydration, internal notifications, service-role access and unchanged RLS. All existing RPC signatures/results remain compatible. The database harness now mirrors Supabase default grants, tests every RPC signature including deliberately re-exposed anonymous callers, and rehearses synthetic logical restoration into a second cluster.
+
+- [Complete RPC/effective privilege audit](docs/rpc-permission-audit.md), with a machine-readable companion.
+- [Recovery, configuration coverage, staging costs and forward-fix procedure](docs/recovery-and-staging.md).
+
+The organization is independently confirmed **Free**. No verified production recovery point or hosted authenticated staging test exists yet. A fresh dry-run includes only 007, 008 and 009; no production migration has run. Earlier dated inspection/advisory sections above record their historical state; the final security report below supersedes them where remediation changes that state. Production remains **NO-GO** pending recovery and hosted staging verification and explicit rollout approval.

@@ -1,0 +1,935 @@
+[
+  {
+    "name": "admin_review_change_request",
+    "signature": "public.admin_review_change_request(UUID, TEXT, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "admin",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account + admin; pending request; registered team for approval; row locks; reject ambiguous/no-op changes; atomic apply/status update.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "admin_set_student_suspended",
+    "signature": "public.admin_set_student_suspended(UUID, BOOLEAN)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "admin",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account + admin; target profile; cannot suspend own account.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "admin_toggle_problem_statement",
+    "signature": "public.admin_toggle_problem_statement(INTEGER, BOOLEAN)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "admin",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account + admin; target statement.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "admin_update_event_settings",
+    "signature": "public.admin_update_event_settings(BOOLEAN, TIMESTAMPTZ, TIMESTAMPTZ)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "admin",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account + admin; non-null enabled flag; ordered optional timestamps.",
+    "effective_privileges": {
+      "001-006": null,
+      "001-008": null,
+      "001-009": null
+    }
+  },
+  {
+    "name": "admin_update_resource",
+    "signature": "public.admin_update_resource(TEXT, TEXT, TEXT, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "admin",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account + admin; existing resource key.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "cancel_team_invitation",
+    "signature": "public.cancel_team_invitation(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; pending invitation; leader of its draft team.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "complete_student_profile",
+    "signature": "public.complete_student_profile(TEXT, TEXT, TEXT, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "INVOKER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; own profile only; roster email/roll ownership, unique profile/roll and eligible academic details. Four-argument overload delegates to five-argument guarded implementation.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "complete_student_profile",
+    "signature": "public.complete_student_profile(TEXT, TEXT, TEXT, TEXT, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; own profile only; roster email/roll ownership, unique profile/roll and eligible academic details. Four-argument overload delegates to five-argument guarded implementation.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "create_notification",
+    "signature": "public.create_notification(UUID, TEXT, TEXT, TEXT, JSONB, TEXT)",
+    "callers": [],
+    "mode": "DEFINER",
+    "category": "internal",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Internal owner/service-role only; not a client RPC; invoked by trusted transactional functions. Recipient must exist. No student identity gate because notifications can target others legitimately.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "create_team",
+    "signature": "public.create_team(TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; no existing active membership; valid unique active team name.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "disband_draft_team",
+    "signature": "public.disband_draft_team(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; draft team leader; locked team; release all members/cancel invitations/audit/notify atomically.",
+    "effective_privileges": {
+      "001-006": null,
+      "001-008": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "enforce_mepco_email_domain",
+    "signature": "public.enforce_mepco_email_domain()",
+    "callers": [],
+    "mode": "DEFINER",
+    "category": "internal",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Auth trigger only; validates NEW.email strict college domain. Trigger invocation is independent of client EXECUTE privilege.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "get_my_incoming_invitations",
+    "signature": "public.get_my_incoming_invitations()",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; invitation recipient matched by own UID/email; supports pre-profile hydration.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "get_team_invitations_with_details",
+    "signature": "public.get_team_invitations_with_details(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; target team member or admin; otherwise no rows. Supports hydration without making incomplete-profile mutation possible.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "has_pending_invite_for_team",
+    "signature": "public.has_pending_invite_for_team(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Boolean RLS helper scoped to current non-null UID/email and pending invitation.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "is_admin",
+    "signature": "public.is_admin()",
+    "callers": [
+      "anon",
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Boolean RLS helper; current UID only; false for null UID. Anonymous execution retained because public reference-table policies evaluate it.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "is_registration_open",
+    "signature": "public.is_registration_open()",
+    "callers": [
+      "anon",
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Intentionally public read-only boolean from registration settings; no mutation.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "is_team_leader",
+    "signature": "public.is_team_leader(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Boolean RLS helper; current non-null UID must own target team.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "is_team_member",
+    "signature": "public.is_team_member(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Boolean RLS helper; current non-null UID must have membership in target team.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "leave_team",
+    "signature": "public.leave_team(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; confirmed regular member of draft team; leader must transfer first.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "lookup_student_by_roll",
+    "signature": "public.lookup_student_by_roll(TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended caller; normalized eligible roll; limited eligible-profile lookup needed for invitations.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "mark_all_notifications_read",
+    "signature": "public.mark_all_notifications_read()",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; only rows with recipient_id=current UID.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "mark_notification_read",
+    "signature": "public.mark_notification_read(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "verified account",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Verified college account; target notification ID AND recipient=current UID. Foreign/missing notification is a harmless no-op.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "remove_team_member",
+    "signature": "public.remove_team_member(UUID, UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; draft team leader; target confirmed regular member; cannot remove self/leader.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "rename_draft_team",
+    "signature": "public.rename_draft_team(UUID, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; locked draft team owned by caller; valid unique active name.",
+    "effective_privileges": {
+      "001-006": null,
+      "001-008": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "respond_team_invitation",
+    "signature": "public.respond_team_invitation(UUID, BOOLEAN)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; pending invitation addressed to current UID/email; draft team; locked capacity/one active membership.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "select_team_problem_statement",
+    "signature": "public.select_team_problem_statement(UUID, INTEGER)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; explicit null-UID rejection; open window; locked draft team leader; selected statement active.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "send_team_invitation",
+    "signature": "public.send_team_invitation(UUID, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; locked draft team leader; eligible target outside active teams; capacity/pending checks.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "shares_team_with",
+    "signature": "public.shares_team_with(UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "RLS helper",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Boolean RLS helper; current non-null UID and target UID share confirmed membership.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "submit_change_request",
+    "signature": "public.submit_change_request(UUID, TEXT, JSONB, TEXT)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; registered team leader; allowed request type; pending request stored for admin review (window-independent).",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "submit_final_registration",
+    "signature": "public.submit_final_registration(UUID, TEXT, BOOLEAN)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; locked team leader; open window for first finalization; 4\u20136 eligible completed profiles including leader; active PS; declarations; idempotent repeat.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "touch_updated_at",
+    "signature": "public.touch_updated_at()",
+    "callers": [],
+    "mode": "INVOKER",
+    "category": "internal",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Internal invoker trigger only; assigns NEW.updated_at; no standalone client invocation.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      }
+    }
+  },
+  {
+    "name": "transfer_team_leadership",
+    "signature": "public.transfer_team_leadership(UUID, UUID)",
+    "callers": [
+      "authenticated"
+    ],
+    "mode": "DEFINER",
+    "category": "eligible student",
+    "owner": "postgres",
+    "search_path": "pg_catalog, pg_temp",
+    "authorization": "Eligible unsuspended profile; open window; locked draft team leader; different confirmed member; exactly one leader maintained atomically.",
+    "effective_privileges": {
+      "001-006": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-008": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "001-009": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      }
+    }
+  }
+]
