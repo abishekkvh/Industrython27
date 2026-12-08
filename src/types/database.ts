@@ -73,6 +73,7 @@ export interface Team {
 }
 
 export interface TeamMemberView {
+  is_suspended?: boolean;
   id: string;
   team_id: string;
   student_id: string;

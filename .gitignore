@@ -21,3 +21,7 @@ supabase/.temp/
 *.log
 .vercel
 .env*
+
+# Local browser test artifacts
+test-results/
+playwright-report/

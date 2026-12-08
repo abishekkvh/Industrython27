@@ -33,16 +33,19 @@ export function DashboardPage() {
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const [problems, setProblems] = useState<ProblemStatement[]>(ALL_PROBLEMS);
-  const [resources, setResources] = useState<OfficialResource[]>(DEFAULT_RESOURCES);
+  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
+  const [resources, setResources] = useState<OfficialResource[]>(isSupabaseConfigured ? [] : DEFAULT_RESOURCES);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
     Promise.allSettled([fetchProblemStatements(), fetchOfficialResources()]).then(([psRes, resRes]) => {
       if (!active) return;
-      if (psRes.status === 'fulfilled' && psRes.value.length > 0) setProblems(psRes.value);
-      if (resRes.status === 'fulfilled' && resRes.value.length > 0) setResources(resRes.value);
+      if (psRes.status === 'rejected' || resRes.status === 'rejected') {
+        setErrorMsg('Unable to load current event data. Please reload to retry.');
+      }
+      if (psRes.status === 'fulfilled') setProblems(psRes.value);
+      if (resRes.status === 'fulfilled') setResources(resRes.value);
     });
     return () => {
       active = false;
@@ -292,7 +295,7 @@ export function DashboardPage() {
                     </span>
                   </div>
                   {team.status === 'draft' && isLeader && (
-                    <Link to="/#domains" className="btn-soft">
+                    <Link to="/team#challenge" className="btn-soft">
                       {selectedProblem ? 'Change Challenge' : 'Browse 22 Challenges'}
                     </Link>
                   )}
@@ -304,11 +307,11 @@ export function DashboardPage() {
                   Team &amp; Invites
                 </Link>
                 {team.status === 'registered' ? (
-                  <Link to="/registration-success" className="btn-primary-blue">
+                  <Link to="/team" className="btn-primary-blue">
                     View Confirmation Pass
                   </Link>
                 ) : (
-                  <Link to="/register" className="btn-primary-blue">
+                  <Link to="/team#registration" className="btn-primary-blue">
                     Review &amp; Submit Registration
                   </Link>
                 )}

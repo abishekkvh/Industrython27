@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from '../lib/supabase';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,8 +15,8 @@ export function CompleteProfilePage() {
   const { user, profile, refreshUserState } = useAuth();
   const navigate = useNavigate();
 
-  const [departments, setDepartments] = useState<AcademicDepartment[]>(DEFAULT_DEPARTMENTS);
-  const [sections, setSections] = useState<AcademicSection[]>(DEFAULT_SECTIONS);
+  const [departments, setDepartments] = useState<AcademicDepartment[]>(isSupabaseConfigured ? [] : DEFAULT_DEPARTMENTS);
+  const [sections, setSections] = useState<AcademicSection[]>(isSupabaseConfigured ? [] : DEFAULT_SECTIONS);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const googleName =
@@ -53,10 +54,13 @@ export function CompleteProfilePage() {
     let active = true;
     Promise.allSettled([fetchDepartments(), fetchSections()]).then(([deptRes, secRes]) => {
       if (!active) return;
-      if (deptRes.status === 'fulfilled' && deptRes.value.length > 0) {
+      if (deptRes.status === 'rejected' || secRes.status === 'rejected') {
+        setSubmitError('Unable to load current event data. Please reload to retry.');
+      }
+      if (deptRes.status === 'fulfilled') {
         setDepartments(deptRes.value);
       }
-      if (secRes.status === 'fulfilled' && secRes.value.length > 0) {
+      if (secRes.status === 'fulfilled') {
         setSections(secRes.value);
       }
     });

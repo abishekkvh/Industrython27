@@ -1804,3 +1804,57 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Unified Mission Control workspace */
+.team-title-row { display: flex; align-items: center; gap: .8rem; }
+.team-title-row h1 { overflow-wrap: anywhere; }
+.team-settings { position: relative; flex-shrink: 0; }
+.settings-trigger { font-size: 1.1rem; letter-spacing: .08em; }
+.settings-menu { position: absolute; inset-inline-end: 0; inset-block-start: 100%; z-index: 30; inline-size: 220px; padding: .5rem; background: #fff; border: 1px solid var(--border-subtle); border-radius: 16px; box-shadow: var(--shadow-soft); }
+.settings-menu button { display: block; inline-size: 100%; text-align: start; padding: .75rem; border: 0; background: transparent; border-radius: 10px; font: inherit; cursor: pointer; }
+.settings-menu button:hover, .settings-menu button:focus-visible { background: var(--surface-tint); }
+.workspace-dialog { inline-size: min(640px, calc(100vw - 2rem)); max-block-size: calc(100dvh - 2rem); overflow-y: auto; padding: 1.5rem; border: 1px solid var(--border-subtle); border-radius: 24px; color: var(--ink-primary); background: var(--surface-white); box-shadow: var(--shadow-soft); font-family: var(--font-sans); }
+.workspace-dialog::backdrop { background: rgb(20 48 108 / 45%); backdrop-filter: blur(4px); }
+.workspace-dialog h2 { font-family: var(--font-serif); font-size: 1.8rem; font-weight: 400; }
+.workspace-dialog p { margin-block: .85rem; line-height: 1.6; }
+.workspace-dialog-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-block-start: 1.25rem; flex-wrap: wrap; }
+.workspace-check { display: flex; align-items: flex-start; gap: .7rem; line-height: 1.6; margin-block: 1rem; font-size: .85rem; }
+.workspace-check input { margin-block-start: .35rem; flex-shrink: 0; accent-color: #2966d8; }
+.review-crew { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.review-crew li { background: var(--surface-tint); padding: .7rem; border-radius: 12px; font-size: .82rem; overflow-wrap: anywhere; }
+.readiness-reasons { padding-inline-start: 1.2rem; font-size: .8rem; color: var(--ink-secondary); line-height: 1.6; margin-block: .8rem; }
+.registration-confirmed { background: linear-gradient(145deg, #fff, #eaf5ff); }
+.registration-confirmed h2 { margin-block: 1rem; font-family: var(--font-serif); font-size: 1.7rem; font-weight: 400; }
+.registration-confirmed p { margin-block: .8rem; }
+#registration { scroll-margin-block-start: 6rem; }
+@media (max-width: 560px) { .workspace-dialog { padding: 1rem; } .review-crew { grid-template-columns: 1fr; } .workspace-dialog-actions > button { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: no-preference) { .workspace-dialog[open] { animation: workspace-arrive 160ms ease-out; } @keyframes workspace-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } } }
+.change-request-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; margin-block-end: 1rem; }
+.workspace-create { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-block: 1.5rem; }
+.workspace-create label { flex: 1 1 220px; }
+.settings-trigger { padding: .3rem; inline-size: 38px; block-size: 38px; min-inline-size: 38px; }
+.invitations-panel { align-self: start; }
+.workspace-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.workspace-dialog > .portal-card-head { flex-shrink: 0; background: var(--surface-white); padding-block: .5rem; }
+.workspace-dialog-body { overflow-y: auto; min-block-size: 0; overscroll-behavior: contain; padding-inline-end: .25rem; }
+.request-payload { font-size: .82rem; margin-block: .8rem; overflow-wrap: anywhere; }
+.request-payload dt { font-weight: 700; text-transform: capitalize; }
+.request-payload dd { margin: .2rem 0 .6rem; color: var(--ink-secondary); }
+@media (max-width: 600px) {
+  .team-title-row { gap: .5rem; }
+  .journey-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .journey-step { padding: .7rem; gap: .5rem; }
+  .journey-step strong { font-size: .73rem; }
+  .journey-step span { font-size: .68rem; }
+  .workspace-dialog h2 { font-size: 1.5rem; }
+}
+@media (min-width: 380px) and (max-width: 600px) {
+  .crew-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .crew-card { padding: .75rem; min-inline-size: 0; }
+  .crew-card-top { flex-wrap: wrap; gap: .4rem; }
+  .crew-name { font-size: .82rem; overflow-wrap: anywhere; }
+  .crew-meta { font-size: .68rem; }
+  .crew-card .status-badge, .crew-slot-empty .status-badge { font-size: .6rem; padding-inline: .4rem; }
+  .crew-slot-empty { padding: .8rem .4rem; min-block-size: 140px; }
+  .crew-slot-empty strong { font-size: .8rem; }
+}

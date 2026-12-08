@@ -18,8 +18,8 @@ import { ChallengeDetailModal, ScheduleModal } from '../components/landing/Landi
 
 export function LandingPage() {
   const { profile, team, refreshUserState } = useAuth();
-  const [problems, setProblems] = useState<ProblemStatement[]>(ALL_PROBLEMS);
-  const [resources, setResources] = useState<OfficialResource[]>(DEFAULT_RESOURCES);
+  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
+  const [resources, setResources] = useState<OfficialResource[]>(isSupabaseConfigured ? [] : DEFAULT_RESOURCES);
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [selectingPsId, setSelectingPsId] = useState<number | null>(null);
@@ -31,10 +31,13 @@ export function LandingPage() {
 
     Promise.allSettled([fetchProblemStatements(), fetchOfficialResources()]).then(([psRes, resRes]) => {
       if (!active) return;
-      if (psRes.status === 'fulfilled' && psRes.value.length > 0) {
+      if (psRes.status === 'rejected' || resRes.status === 'rejected') {
+        setToastMessage('Unable to load current event data. Please reload to retry.');
+      }
+      if (psRes.status === 'fulfilled') {
         setProblems(psRes.value);
       }
-      if (resRes.status === 'fulfilled' && resRes.value.length > 0) {
+      if (resRes.status === 'fulfilled') {
         setResources(resRes.value);
       }
     });

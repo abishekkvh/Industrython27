@@ -26,7 +26,7 @@ export async function fetchEventSettings(): Promise<EventSettings | null> {
     .select('*')
     .eq('id', 1)
     .maybeSingle();
-  if (error) return null;
+  if (error) throw error;
   return data as EventSettings | null;
 }
 
@@ -37,8 +37,8 @@ export async function fetchDepartments(): Promise<AcademicDepartment[]> {
     .select('code, name, is_active')
     .eq('is_active', true)
     .order('name');
-  if (error || !data?.length) return DEFAULT_DEPARTMENTS;
-  return data as AcademicDepartment[];
+  if (error) throw error;
+  return (data as AcademicDepartment[]) ?? [];
 }
 
 export async function fetchSections(): Promise<AcademicSection[]> {
@@ -48,8 +48,8 @@ export async function fetchSections(): Promise<AcademicSection[]> {
     .select('code, label, is_active')
     .eq('is_active', true)
     .order('code');
-  if (error || !data?.length) return DEFAULT_SECTIONS;
-  return data as AcademicSection[];
+  if (error) throw error;
+  return (data as AcademicSection[]) ?? [];
 }
 
 export async function fetchProblemStatements(): Promise<ProblemStatement[]> {
@@ -58,8 +58,8 @@ export async function fetchProblemStatements(): Promise<ProblemStatement[]> {
     .from('problem_statements')
     .select('*')
     .order('id');
-  if (error || !data?.length) return ALL_PROBLEMS;
-  return data as ProblemStatement[];
+  if (error) throw error;
+  return (data as ProblemStatement[]) ?? [];
 }
 
 export async function fetchOfficialResources(): Promise<OfficialResource[]> {
@@ -69,8 +69,8 @@ export async function fetchOfficialResources(): Promise<OfficialResource[]> {
     .select('*')
     .eq('is_active', true)
     .order('id');
-  if (error || !data?.length) return DEFAULT_RESOURCES;
-  return data as OfficialResource[];
+  if (error) throw error;
+  return (data as OfficialResource[]) ?? [];
 }
 
 export async function signInWithGoogle(): Promise<void> {
@@ -91,7 +91,8 @@ export async function signInWithGoogle(): Promise<void> {
 
 export async function signOutUser(): Promise<void> {
   if (!supabase) return;
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
 
 export async function fetchMyProfile(userId: string): Promise<StudentProfile | null> {
@@ -101,7 +102,7 @@ export async function fetchMyProfile(userId: string): Promise<StudentProfile | n
     .select('*')
     .eq('id', userId)
     .maybeSingle();
-  if (error) return null;
+  if (error) throw error;
   return data as StudentProfile | null;
 }
 
@@ -112,7 +113,7 @@ export async function checkIsAdmin(userId: string): Promise<boolean> {
     .select('user_id')
     .eq('user_id', userId)
     .maybeSingle();
-  if (error) return false;
+  if (error) throw error;
   return Boolean(data);
 }
 
@@ -153,7 +154,9 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
   }
 
   // Incoming invitations for this student (via secure RPC with leader name)
-  const { data: incomingRpc } = await supabase.rpc('get_my_incoming_invitations');
+  const { data: incomingRpc, error: incomingError } = await supabase.rpc('get_my_incoming_invitations');
+
+  if (incomingError) throw incomingError;
 
   const incomingInvitations: TeamInvitationView[] = ((incomingRpc as TeamInvitationView[]) ?? []).map(
     (row) => ({
@@ -163,11 +166,13 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
   );
 
   // Active membership for this student
-  const { data: myMembership } = await supabase
+  const { data: myMembership, error: membershipError } = await supabase
     .from('team_members')
     .select('team_id')
     .eq('student_id', userId)
     .maybeSingle();
+
+  if (membershipError) throw membershipError;
 
   if (!myMembership?.team_id) {
     return {
@@ -181,13 +186,13 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
 
   const teamId = String(myMembership.team_id);
 
-  const [{ data: teamData }, { data: membersRaw }, { data: sentInvRaw }, { data: reqRaw }] =
+  const [{ data: teamData, error: teamError }, { data: membersRaw, error: membersError }, { data: sentInvRaw, error: invitationsError }, { data: reqRaw, error: requestsError }] =
     await Promise.all([
       supabase.from('teams').select('*').eq('id', teamId).single(),
       supabase
         .from('team_members')
         .select(
-          'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study, avatar_url)'
+          'id, team_id, student_id, role, joined_at, student_profiles:student_id(full_name, roll_number, email, department_code, section_code, year_of_study, avatar_url, is_suspended)'
         )
         .eq('team_id', teamId)
         .order('role', { ascending: true })
@@ -199,6 +204,10 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
         .eq('team_id', teamId)
         .order('created_at', { ascending: false }),
     ]);
+
+  for (const error of [teamError, membersError, invitationsError, requestsError]) {
+    if (error) throw error;
+  }
 
   const members: TeamMemberView[] = (membersRaw ?? []).map((row: Record<string, unknown>) => {
     const sp = (row.student_profiles as Record<string, unknown>) || {};
@@ -214,6 +223,7 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
       year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      is_suspended: sp.is_suspended === true,
       avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
   });
@@ -327,7 +337,7 @@ export async function fetchMyNotifications(userId: string): Promise<AppNotificat
     .eq('recipient_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);
-  if (error) return [];
+  if (error) throw error;
   return (data as AppNotification[]) ?? [];
 }
 
@@ -378,11 +388,11 @@ export async function fetchAdminSnapshot(): Promise<{
   const client = requireSupabase();
 
   const [
-    { data: students },
-    { data: teams },
-    { data: membershipsRaw },
-    { data: changeRequests },
-    { data: auditLogs },
+    { data: students, error: studentsError },
+    { data: teams, error: teamsError },
+    { data: membershipsRaw, error: membershipsRawError },
+    { data: changeRequests, error: changeRequestsError },
+    { data: auditLogs, error: auditLogsError },
     settings,
     resources,
     problems,
@@ -404,6 +414,12 @@ export async function fetchAdminSnapshot(): Promise<{
     fetchProblemStatements(),
   ]);
 
+  for (const error of [studentsError, teamsError, membershipsRawError, changeRequestsError, auditLogsError]) {
+    if (error) throw error;
+  }
+
+  if (!settings) throw new Error('Event settings are missing. Coordinator controls are unavailable.');
+
   const memberships: TeamMemberView[] = (membershipsRaw ?? []).map((row: Record<string, unknown>) => {
     const sp = (row.student_profiles as Record<string, unknown>) || {};
     return {
@@ -418,6 +434,7 @@ export async function fetchAdminSnapshot(): Promise<{
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
       year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      is_suspended: sp.is_suspended === true,
       avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
   });
@@ -529,4 +546,14 @@ export async function adminImportRosterRows(
     .upsert(rows, { onConflict: 'email' });
   if (error) throw error;
   return rows.length;
+}
+
+export async function renameDraftTeam(teamId: string, teamName: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('rename_draft_team', { p_team_id: teamId, p_team_name: teamName });
+  if (error) throw error;
+}
+
+export async function disbandDraftTeam(teamId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('disband_draft_team', { p_team_id: teamId });
+  if (error) throw error;
 }

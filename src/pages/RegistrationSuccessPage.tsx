@@ -10,16 +10,17 @@ import type { ProblemStatement } from '../types/database';
 
 export function RegistrationSuccessPage() {
   const { team, members } = useAuth();
-  const [problems, setProblems] = useState<ProblemStatement[]>(ALL_PROBLEMS);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
     fetchProblemStatements()
       .then((list) => {
-        if (active && list.length > 0) setProblems(list);
+        if (active) setProblems(list);
       })
-      .catch(() => {});
+      .catch(() => { if (active) setErrorMsg('Unable to load current problem statements. Please reload to retry.'); });
     return () => {
       active = false;
     };
@@ -36,6 +37,7 @@ export function RegistrationSuccessPage() {
   return (
     <div className="success-sky-shell">
       <div className="success-card">
+        {errorMsg && <p className="alert-banner alert-error" role="alert">{errorMsg}</p>}
         <span className="status-badge badge-registered">Registration Confirmed</span>
         <h1>You&rsquo;re Officially Registered!</h1>
         <p className="field-hint" style={{ fontSize: '0.98rem' }}>

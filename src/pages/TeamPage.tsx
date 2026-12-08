@@ -1,5 +1,8 @@
+import { NoTeamWorkspace } from '../components/portal/NoTeamWorkspace';
+import { ChangeRequestForm } from '../components/portal/ChangeRequestForm';
+import { FinalRegistration } from '../components/portal/FinalRegistration';
+import { TeamSettings } from '../components/portal/TeamSettings';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ChallengeDetailModal } from '../components/landing/LandingModals';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { ChallengePickerModal } from '../components/portal/ChallengePickerModal';
@@ -13,13 +16,9 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import {
   cancelTeamInvitation,
   fetchProblemStatements,
-  leaveTeam,
-  removeTeamMember,
   selectTeamProblemStatement,
-  submitChangeRequest,
-  transferLeadership,
 } from '../services/api';
-import type { ChangeRequestType, ProblemStatement } from '../types/database';
+import type { ProblemStatement } from '../types/database';
 
 interface ActivityEvent {
   id: string;
@@ -33,7 +32,7 @@ export function TeamPage() {
   const { profile, eventSettings, team, members, teamInvitations, changeRequests, refreshUserState } =
     useAuth();
 
-  const [problems, setProblems] = useState<ProblemStatement[]>(ALL_PROBLEMS);
+  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
@@ -42,19 +41,14 @@ export function TeamPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
-  const [changeType, setChangeType] = useState<ChangeRequestType>('problem_statement');
-  const [changeDetails, setChangeDetails] = useState('');
-  const [changeReason, setChangeReason] = useState('');
-  const [submittingChange, setSubmittingChange] = useState(false);
-
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
     fetchProblemStatements()
       .then((list) => {
-        if (active && list.length > 0) setProblems(list);
+        if (active) setProblems(list);
       })
-      .catch(() => {});
+      .catch(() => { if (active) setErrorMsg('Unable to load current problem statements. Please reload to retry.'); });
     return () => {
       active = false;
     };
@@ -129,24 +123,7 @@ export function TeamPage() {
     return events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }, [team, members, teamInvitations, changeRequests]);
 
-  if (!team) {
-    return (
-      <PortalLayout>
-        <div className="portal-card" style={{ maxWidth: 560, marginInline: 'auto', textAlign: 'center' }}>
-          <span className="status-badge badge-draft">No Team Yet</span>
-          <h1 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, margin: '0.6rem 0 0.4rem' }}>
-            Ready for takeoff?
-          </h1>
-          <p className="field-hint" style={{ fontSize: '0.92rem', marginBottom: '1.25rem' }}>
-            Start a new team or accept a pending invitation from your Dashboard to unlock Mission Control.
-          </p>
-          <Link to="/dashboard" className="cta-yellow cta-compact">
-            Go to Dashboard
-          </Link>
-        </div>
-      </PortalLayout>
-    );
-  }
+  if (!team) return <PortalLayout><NoTeamWorkspace /></PortalLayout>;
 
   const isLeader = Boolean(profile && team.leader_id === profile.id);
   const isDraft = team.status === 'draft';
@@ -171,47 +148,6 @@ export function TeamPage() {
     }
   };
 
-  const handleRemoveMember = async (studentId: string, name: string) => {
-    setErrorMsg(null);
-    setBusyAction(`remove-${studentId}`);
-    try {
-      await removeTeamMember(team.id, studentId);
-      await refreshUserState();
-      setInfoMsg(`Removed ${name} from the team.`);
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to remove member.'));
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleTransferLeader = async (studentId: string, name: string) => {
-    setErrorMsg(null);
-    setBusyAction(`transfer-${studentId}`);
-    try {
-      await transferLeadership(team.id, studentId);
-      await refreshUserState();
-      setInfoMsg(`Transferred team leadership to ${name}.`);
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to transfer leadership.'));
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleLeaveTeam = async () => {
-    setErrorMsg(null);
-    setBusyAction('leave');
-    try {
-      await leaveTeam(team.id);
-      await refreshUserState();
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to leave team.'));
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
   const handleSelectPs = async (problem: ProblemStatement) => {
     setErrorMsg(null);
     setSelectingPsId(problem.id);
@@ -226,39 +162,6 @@ export function TeamPage() {
     }
   };
 
-  const handleSubmitChangeRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setInfoMsg(null);
-    if (!changeReason.trim()) {
-      setErrorMsg('Please enter a reason for your change request.');
-      return;
-    }
-
-    setSubmittingChange(true);
-    try {
-      await submitChangeRequest(
-        team.id,
-        changeType,
-        { requested_details: changeDetails.trim() },
-        changeReason.trim()
-      );
-      await refreshUserState();
-      setChangeDetails('');
-      setChangeReason('');
-      setInfoMsg('Change request submitted for admin review.');
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to submit change request.'));
-    } finally {
-      setSubmittingChange(false);
-    }
-  };
-
-  const memberCountValid =
-    members.length >= TEAM_RULES.minConfirmedMembers &&
-    members.length <= TEAM_RULES.maxConfirmedMembers;
-  const canProceedRegister =
-    isLeader && isDraft && memberCountValid && Boolean(selectedProblem) && regStatus.open;
 
   return (
     <PortalLayout>
@@ -281,7 +184,7 @@ export function TeamPage() {
           </div>
 
           <p className="mission-tagline">Great ideas take flight.</p>
-          <h1>{team.team_name}</h1>
+          <div className="team-title-row"><h1>{team.team_name}</h1><TeamSettings /></div>
           <p className="mission-subline">
             Led by <strong>{leaderMember?.full_name ?? 'Team Leader'}</strong>
             {leaderMember?.roll_number ? ` (${leaderMember.roll_number})` : ''} &bull;{' '}
@@ -331,7 +234,7 @@ export function TeamPage() {
             </span>
           </div>
           <div className="row-actions">
-            {isLeader && isDraft && members.length < TEAM_RULES.maxConfirmedMembers && (
+            {isLeader && isDraft && regStatus.open && members.length < TEAM_RULES.maxConfirmedMembers && (
               <button
                 type="button"
                 className="btn-primary-blue"
@@ -340,16 +243,7 @@ export function TeamPage() {
                 + Invite Teammate
               </button>
             )}
-            {!isLeader && isDraft && (
-              <button
-                type="button"
-                className="btn-danger-soft"
-                disabled={busyAction === 'leave'}
-                onClick={handleLeaveTeam}
-              >
-                Leave Team
-              </button>
-            )}
+
           </div>
         </div>
 
@@ -393,26 +287,6 @@ export function TeamPage() {
                   {m.section_code ? ` · Sec ${m.section_code}` : ''}
                 </span>
 
-                {isLeader && isDraft && !memberIsLeader && (
-                  <div className="crew-actions">
-                    <button
-                      type="button"
-                      className="btn-soft notif-mini-btn"
-                      disabled={busyAction === `transfer-${m.student_id}`}
-                      onClick={() => handleTransferLeader(m.student_id, m.full_name)}
-                    >
-                      Make Leader
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger-soft notif-mini-btn"
-                      disabled={busyAction === `remove-${m.student_id}`}
-                      onClick={() => handleRemoveMember(m.student_id, m.full_name)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
               </article>
             );
           })}
@@ -427,7 +301,7 @@ export function TeamPage() {
                     key={`empty-slot-${slotNum}`}
                     type="button"
                     className={`crew-slot-empty${isLeader ? ' is-clickable' : ''}`}
-                    disabled={!isLeader}
+                    disabled={!isLeader || !regStatus.open}
                     onClick={() => isLeader && setInviteModalOpen(true)}
                   >
                     <span className="crew-slot-plus" aria-hidden="true">
@@ -447,10 +321,10 @@ export function TeamPage() {
 
       <div className="dash-grid">
         {/* E. Selected Problem Statement Card */}
-        <section className="portal-card dash-col-7">
+        <section className="portal-card dash-col-7" id="challenge">
           <div className="portal-card-head">
             <h2>Selected Challenge</h2>
-            {isLeader && isDraft && (
+            {isLeader && isDraft && regStatus.open && (
               <button
                 type="button"
                 className="btn-primary-blue"
@@ -499,68 +373,13 @@ export function TeamPage() {
           )}
         </section>
 
-        {/* G. Final Registration Readiness */}
-        <section className="portal-card dash-col-5">
-          <div className="portal-card-head">
-            <h2>Registration Readiness</h2>
-          </div>
-
-          <div className="readiness-list">
-            <div className="readiness-row">
-              <span>Team Leader Assigned</span>
-              <span className="status-badge badge-registered">Ready</span>
-            </div>
-            <div className="readiness-row">
-              <span>
-                Team Size ({members.length} / {TEAM_RULES.minConfirmedMembers}&ndash;
-                {TEAM_RULES.maxConfirmedMembers})
-              </span>
-              <span className={`status-badge ${memberCountValid ? 'badge-registered' : 'badge-draft'}`}>
-                {memberCountValid ? 'Ready' : 'Need 4–6'}
-              </span>
-            </div>
-            <div className="readiness-row">
-              <span>Challenge Selected</span>
-              <span className={`status-badge ${selectedProblem ? 'badge-registered' : 'badge-draft'}`}>
-                {selectedProblem ? `#${String(selectedProblem.id).padStart(2, '0')}` : 'Pending'}
-              </span>
-            </div>
-            <div className="readiness-row">
-              <span>Registration Window</span>
-              <span className={`status-badge ${regStatus.open ? 'badge-registered' : 'badge-rejected'}`}>
-                {regStatus.open ? 'Open' : 'Closed'}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '1.1rem' }}>
-            {!isDraft ? (
-              <Link to="/registration-success" className="cta-yellow btn-full" style={{ textAlign: 'center' }}>
-                View Confirmation Pass
-              </Link>
-            ) : canProceedRegister ? (
-              <Link to="/register" className="cta-yellow btn-full" style={{ textAlign: 'center' }}>
-                Review &amp; Finalize Registration &rarr;
-              </Link>
-            ) : (
-              <div className="alert-banner alert-info" style={{ marginBottom: 0 }}>
-                {!regStatus.open
-                  ? regStatus.reason
-                  : !isLeader
-                  ? 'Only the Team Leader can finalize registration.'
-                  : !memberCountValid
-                  ? `Confirm at least ${TEAM_RULES.minConfirmedMembers} members to unlock final registration.`
-                  : 'Select a problem statement to unlock final registration.'}
-              </div>
-            )}
-          </div>
-        </section>
+        <FinalRegistration problem={selectedProblem} />
 
         {/* D. Compact Invitations Tracker */}
-        <section className="portal-card dash-col-6">
+        <section className="portal-card dash-col-6 invitations-panel">
           <div className="portal-card-head">
-            <h2>Invitations ({teamInvitations.length})</h2>
-            {isLeader && isDraft && (
+            <h2>Invitation history ({teamInvitations.length})</h2>
+            {isLeader && isDraft && regStatus.open && (
               <button type="button" className="btn-soft" onClick={() => setInviteModalOpen(true)}>
                 + New Invite
               </button>
@@ -595,9 +414,9 @@ export function TeamPage() {
                           : 'badge-rejected'
                       }`}
                     >
-                      {inv.status}
+                      {inv.status === 'accepted' ? !members.some(m => m.student_id === inv.invited_student_id) ? 'Former member' : teamInvitations.find(i => i.invited_student_id === inv.invited_student_id && i.status === 'accepted')?.id === inv.id ? 'Confirmed member' : 'Accepted (past invitation)' : inv.status === 'rejected' ? 'Declined' : inv.status}
                     </span>
-                    {isLeader && isDraft && inv.status === 'pending' && (
+                    {isLeader && isDraft && regStatus.open && inv.status === 'pending' && (
                       <button
                         type="button"
                         className="btn-danger-soft notif-mini-btn"
@@ -636,69 +455,8 @@ export function TeamPage() {
           </div>
         </section>
 
-        {/* Post-Registration Change Requests */}
-        {!isDraft && (
-          <section className="portal-card dash-col-12">
-            <div className="portal-card-head">
-              <h2>Request Post-Registration Change</h2>
-              <span className="status-badge badge-registered">Locked Registration</span>
-            </div>
-            <form onSubmit={handleSubmitChangeRequest} noValidate>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                <div className="field-group">
-                  <label htmlFor="change-type" className="field-label">
-                    Request Type
-                  </label>
-                  <select
-                    id="change-type"
-                    className="field-select"
-                    value={changeType}
-                    onChange={(e) => setChangeType(e.target.value as ChangeRequestType)}
-                  >
-                    <option value="problem_statement">Problem Statement Change</option>
-                    <option value="member_replacement">Member Replacement</option>
-                    <option value="leadership_change">Leadership Change</option>
-                    <option value="team_name">Team Name Change</option>
-                    <option value="cancellation">Team Cancellation</option>
-                  </select>
-                </div>
+        <ChangeRequestForm problems={problems} />
 
-                <div className="field-group">
-                  <label htmlFor="change-details" className="field-label">
-                    Requested Change Details
-                  </label>
-                  <input
-                    id="change-details"
-                    type="text"
-                    className="field-input"
-                    placeholder="e.g., Switch PS to #19"
-                    value={changeDetails}
-                    onChange={(e) => setChangeDetails(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="field-group">
-                <label htmlFor="change-reason" className="field-label">
-                  Reason / Justification
-                </label>
-                <textarea
-                  id="change-reason"
-                  rows={2}
-                  className="field-textarea"
-                  placeholder="Briefly explain why this change is needed..."
-                  value={changeReason}
-                  onChange={(e) => setChangeReason(e.target.value)}
-                  required
-                />
-              </div>
-
-              <button type="submit" className="btn-primary-blue" disabled={submittingChange}>
-                {submittingChange ? 'Submitting Request...' : 'Submit Change Request'}
-              </button>
-            </form>
-          </section>
-        )}
       </div>
 
       <InviteTeammateModal

@@ -1,0 +1,5 @@
+import type { EventSettings, StudentProfile, Team, TeamMemberView } from '../types/database';
+export const profile: StudentProfile = { id: 'u1', email: 'student1@mepcoeng.ac.in', full_name: 'Student One', roll_number: '25T001', department_code: 'CSE', section_code: 'A', year_of_study: 2, roster_verified: false, is_suspended: false, created_at: '', updated_at: '' };
+export const team: Team = { id: 't1', team_code: 'IND27-0001', team_name: 'Sky Crew', leader_id: 'u1', selected_ps_id: 1, status: 'draft', declaration_accepted_at: null, registered_at: null, created_at: '', updated_at: '' };
+export const settings: EventSettings = { id: 1, event_name: 'Industrython', event_date: '2027-02-20', registration_enabled: true, registration_opens_at: null, registration_closes_at: null, updated_at: '' };
+export function member(n: number): TeamMemberView { return { id: `m${n}`, team_id: 't1', student_id: `u${n}`, role: n === 1 ? 'leader' : 'member', joined_at: '', full_name: `Student ${n}`, roll_number: `25T00${n}`, email: `student${n}@mepcoeng.ac.in`, department_code: 'CSE', section_code: 'A', year_of_study: 2, is_suspended: false }; }

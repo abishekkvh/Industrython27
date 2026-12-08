@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import {
   ProfileCompletedRoute,
@@ -5,19 +6,19 @@ import {
   ProtectedStudentRoute,
 } from './components/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
-import { AdminPage } from './pages/AdminPage';
-import { CompleteProfilePage } from './pages/CompleteProfilePage';
-import { DashboardPage } from './pages/DashboardPage';
-import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { RegistrationSuccessPage } from './pages/RegistrationSuccessPage';
-import { TeamPage } from './pages/TeamPage';
+const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })));
+const CompleteProfilePage = lazy(() => import('./pages/CompleteProfilePage').then((module) => ({ default: module.CompleteProfilePage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })));
+const RegistrationSuccessPage = lazy(() => import('./pages/RegistrationSuccessPage').then((module) => ({ default: module.RegistrationSuccessPage })));
+const TeamPage = lazy(() => import('./pages/TeamPage').then((module) => ({ default: module.TeamPage })));
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Suspense fallback={<div className="portal-page"><main className="portal-main" role="status">Loading your workspace…</main></div>}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -28,7 +29,7 @@ export function App() {
             <Route element={<ProfileCompletedRoute />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/team" element={<TeamPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/register" element={<Navigate to="/team" replace />} />
               <Route path="/registration-success" element={<RegistrationSuccessPage />} />
             </Route>
           </Route>
@@ -39,6 +40,7 @@ export function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

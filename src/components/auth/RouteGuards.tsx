@@ -15,11 +15,20 @@ function LoadingShell() {
   );
 }
 
+function WorkspaceError() {
+  const { stateError, refreshUserState } = useAuth();
+  return <div className="portal-page"><main className="portal-main"><div className="portal-card" role="alert">
+    <h2>Workspace unavailable</h2><p>{stateError}</p>
+    <button className="cta-yellow" onClick={() => void refreshUserState().catch(() => {})}>Retry loading</button>
+  </div></main></div>;
+}
+
 export function ProtectedStudentRoute() {
-  const { loading, user, profile, logout } = useAuth();
+  const { loading, stateError, user, profile, logout } = useAuth();
   const location = useLocation();
 
   if (loading) return <LoadingShell />;
+  if (stateError) return <WorkspaceError />;
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -49,9 +58,10 @@ export function ProtectedStudentRoute() {
 }
 
 export function ProfileCompletedRoute() {
-  const { loading, user, profile } = useAuth();
+  const { loading, stateError, user, profile } = useAuth();
 
   if (loading) return <LoadingShell />;
+  if (stateError) return <WorkspaceError />;
   if (!user) return <Navigate to="/login" replace />;
 
   if (!profile?.roll_number) {
@@ -62,10 +72,11 @@ export function ProfileCompletedRoute() {
 }
 
 export function ProtectedAdminRoute() {
-  const { loading, user, isAdmin } = useAuth();
+  const { loading, stateError, user, isAdmin } = useAuth();
   const location = useLocation();
 
   if (loading) return <LoadingShell />;
+  if (stateError) return <WorkspaceError />;
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

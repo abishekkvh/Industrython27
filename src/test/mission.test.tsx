@@ -61,7 +61,7 @@ describe('Mission Journey & Admin IST Helpers', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('24BCS161 verified')).toBeInTheDocument();
+    expect(screen.getByText('24BCS161 profile complete')).toBeInTheDocument();
     expect(screen.getByText('4 / 6 confirmed')).toBeInTheDocument();
     expect(screen.getByText('#08 locked in')).toBeInTheDocument();
     expect(screen.getByText('Review & lock entry')).toBeInTheDocument();

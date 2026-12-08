@@ -73,6 +73,7 @@ export function AdminPage() {
       setPdfUrl(pdf?.public_url ?? '');
       setPptxUrl(pptx?.public_url ?? '');
     } catch (err) {
+      setSnapshot(null);
       setErrorMsg(getErrorMessage(err, 'Unable to load admin snapshot.'));
     } finally {
       setLoading(false);
@@ -218,6 +219,13 @@ export function AdminPage() {
       ])
     );
   };
+
+  if (!snapshot) return <PortalLayout><section className="portal-card">
+    {loading ? <p role="status">Loading coordinator data…</p> : <>
+      <h1>Coordinator data unavailable</h1><p className="alert-banner alert-error" role="alert">{errorMsg}</p>
+      <button className="cta-yellow" onClick={() => void loadSnapshot()}>Retry loading</button>
+    </>}
+  </section></PortalLayout>;
 
   const q = searchQuery.trim().toLowerCase();
   const filteredTeams =
@@ -443,6 +451,7 @@ export function AdminPage() {
                       </span>
                     </div>
                     <p style={{ margin: '0 0 0.75rem', fontSize: '0.92rem' }}>{r.reason}</p>
+                    <dl className="request-payload">{Object.entries(r.payload).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, ' ')}</dt><dd>{String(value)}</dd></div>)}</dl>
                     {r.status === 'pending' && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
                         <input

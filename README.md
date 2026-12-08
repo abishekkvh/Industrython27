@@ -1,132 +1,108 @@
-# MEPCO INDUSTRYTHON 2027 — Full-Stack Hackathon Registration & Management Platform
+# MEPCO INDUSTRYTHON 2027
 
-Production-ready React + TypeScript + Vite + Supabase application for **MEPCO INDUSTRYTHON 2027** at Mepco Schlenk Engineering College (Autonomous), Sivakasi.
+Existing React + TypeScript + Vite application for Mepco Schlenk Engineering College. Production: https://industrython27.vercel.app. Repository: https://github.com/abishekkvh/Industrython27.
 
-Preserves 100% of the static landing page's visual identity (sky-blue atmospheric hero, `Instrument Serif` + `Plus Jakarta Sans` typography, `Build. Win. Go Beyond.` rewards constellation, Event Overview bento cards, wavy serpentine Flight Plan, light asymmetric cutout 22 Problem Statement cards, `Your Road to 100` segmented radial evaluation scorecard, and `Your Presentation Starter Kit`) while adding full-stack student authentication, team formation, problem statement selection, final registration, and an admin portal.
+## Architecture
 
----
+- React 19, strict TypeScript, React Router 7, React Hook Form, Zod, and custom CSS.
+- Supabase PostgreSQL, Google OAuth, RLS, transactional `SECURITY DEFINER` RPCs, and Realtime. No custom application server or email delivery dependency.
+- `src/App.tsx`: lazy-loaded routes. `/dashboard` is an overview; `/team` owns creation, invitations, crew management, challenge selection, final registration, and subsequent change requests. `/register` redirects to `/team`. `/registration-success` remains a compatible confirmation view.
+- `src/context/AuthContext.tsx`: session and workspace hydration, notification/team subscriptions, visible-tab polling and focus recovery. Failed reads produce a retry state rather than a false empty team/profile.
+- `src/services/api.ts`: database reads and RPC calls; errors propagate to callers. Public static data is used only when Supabase is unconfigured, not when a configured query fails or returns an empty collection.
+- `src/components/portal/`: Mission Journey, challenge/invitation dialogs, team settings, registration review, and change requests.
+- `src/styles/landing.css` and `platform.css`: Instrument Serif, Plus Jakarta Sans, sky-blue surfaces, gold actions, domain colors, and Mission Control styling.
+- `src/data/problems.ts`: 22 problem statements and offline public content; live active flags remain authoritative.
 
-## Architecture Overview
+## Rules and security
 
-- **Frontend**: React 19, TypeScript (strict mode), Vite, React Router v7, React Hook Form + Zod, custom CSS (`src/styles/landing.css` + `src/styles/platform.css`).
-- **Backend & Database**: Supabase (PostgreSQL, Google OAuth Authentication, Row Level Security, `SECURITY DEFINER` transactional RPCs, Realtime Notifications, Storage).
-- **Security Model**:
-  - Public landing page works standalone without credentials.
-  - Google OAuth authentication restricted strictly to `@mepcoeng.ac.in` via Google `hd=mepcoeng.ac.in` hint, client session guard (`AuthContext.tsx`), and database trigger (`enforce_mepco_email_domain` on `auth.users`).
-  - Persistent in-app notifications (`public.notifications`) with Supabase Realtime subscriptions; students can only read/mark-read their own notifications and cannot insert notifications for others.
-  - Deny-by-default RLS on all 14 tables (`supabase/migrations/002_rls_and_rpcs.sql`).
-  - Atomic, race-condition-safe team creation, capacity enforcement (4–6 confirmed members), 1-team-per-student enforcement, and final registration locking inside `SECURITY DEFINER` PostgreSQL RPCs.
-  - No `service_role` key is ever bundled or referenced in frontend code.
+Google OAuth uses official `@mepcoeng.ac.in` accounts. The Google `hd` parameter is a hint; client domain checks, the database domain trigger, and RPC checks enforce the restriction. Email signup is disabled. No email OTP, SMTP, mobile number, or idea submission is used.
 
----
+Eligible students are second year (`25...`) or third year (`24...`); roll numbers are at most eight characters. Profiles and roll numbers are unique. An optional institutional roster detects email/roll conflicts; students absent from the roster may onboard as unverified. Roll syntax alone does not prove ownership.
 
-## Eligibility & Roll-Number Verification Notice
+Draft teams can start with a leader alone. Students have at most one active membership. Final registration requires 4–6 eligible confirmed members including exactly one leader, an active challenge, an open registration window, and the declaration. Mixed-year/interdisciplinary teams are allowed; problem statements have no team quota. Confirmation is automatic.
 
-- Only verified `@mepcoeng.ac.in` students in **2nd Year** (`25...` roll prefix) or **3rd Year** (`24...` roll prefix) can complete their academic profile and join/create teams.
-- **Important**: Without an imported institutional roster in `student_eligibility_roster`, client and server roll-number format validation (`^(24|25)[A-Z0-9]{1,6}$`) validates syntax and year prefix only—it does not independently prove that an authenticated `@mepcoeng.ac.in` user owns the entered roll number. To enforce strict email-to-roll-number ownership matching, import your official college student roster via the Admin Portal (`Resources & Roster` tab) or SQL.
+Draft operations are subject to the registration window. The leader can rename, invite/remove members, cancel invitations, select a challenge, transfer leadership, and disband. Regular members may leave. Disbanding uses the existing `cancelled` status, releases memberships, cancels pending invitations, notifies affected users, and preserves team/audit history. Historical accepted invitations are not current membership records.
 
----
+Registered teams are locked. The leader can request changes; an admin approval applies the requested mutation in the same transaction as approval. Invalid, stale, ambiguous, or unsupported changes fail and remain pending. Legacy requests containing only `requested_details` must be rejected and resubmitted with structured fields; they cannot be silently approved.
 
-## Local Development Setup
+RLS remains enabled on all 15 application tables. RPCs enforce authorization independently of route guards, use explicit search paths, and serialize team mutations with row locks. Do not place a service-role key, database password, OAuth secret, or access token in frontend variables or Git.
 
-### 1. Install Dependencies
+## Local development
 
-```bash
-npm install
-```
-
-### 2. Configure Environment Variables
-
-Copy `.env.example` to `.env` and fill in your Supabase project values:
-
-```bash
-cp .env.example .env
-```
-
-```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
-```
-
-*(Optional)* If you host the Starter Kit files externally before configuring via Admin Portal:
-```env
-VITE_GUIDELINES_PDF_URL=
-VITE_TEMPLATE_PPTX_URL=
-```
-
-### 3. Run Locally
-
-```bash
+```sh
+npm ci
+cp .env.example .env  # only if no local .env already exists
 npm run dev
 ```
 
----
+Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or the compatible `VITE_SUPABASE_ANON_KEY`) with public client values. Optional `VITE_GUIDELINES_PDF_URL` and `VITE_TEMPLATE_PPTX_URL` provide offline resource URLs. Never overwrite an existing environment file blindly. Vite defaults to port 5173.
 
-## Supabase Backend Setup
+`.env*`, `.vercel/`, and `supabase/.temp/` contain local configuration and must remain private; `.env.example` is the tracked public template.
 
-### 1. Run SQL Migrations & Seed
+## Database migrations
 
-In your Supabase Dashboard **SQL Editor** (or via Supabase CLI `supabase db push`), execute in order:
+Migration files are ordered and immutable once applied:
 
-1. `supabase/migrations/001_initial_schema.sql` — Creates all 14 tables, `team_code_seq` (`IND27-0001`), partial unique indexes, and the `enforce_mepco_email_domain` trigger on `auth.users`.
-2. `supabase/migrations/002_rls_and_rpcs.sql` — Enables deny-by-default RLS on all tables and installs all 17 `SECURITY DEFINER` transactional RPCs with explicit `REVOKE`/`GRANT` permissions.
-3. `supabase/seed.sql` — Seeds departments, sections, singleton `event_settings` (`registration_enabled = false`), `official_resources` (`public_url = NULL`), and all 22 `problem_statements`.
+| Migration | Purpose |
+| --- | --- |
+| 001 | Initial 14-table schema, constraints, team codes, email-domain trigger |
+| 002 | RLS, profile/team/registration/admin RPCs |
+| 003 | Nonrecursive membership/profile RLS helpers |
+| 004 | Nonrecursive team/invitation RLS helpers |
+| 005 | Google avatar support, roster conflict checks, notifications (15th table), notification RPCs |
+| 006 | Membership Realtime publication and detailed invitation reads |
+| 007 | Shared safe profile completion overloads, non-null roster verification, atomic admin change execution |
+| 008 | Unified workspace operations: rename/disband, draft window enforcement, leadership notifications, lock ordering, final registration validation |
 
-### 2. Configure Google OAuth (Google Cloud Console + Supabase)
+007 and 008 are pending local changes until explicitly approved and applied. They do not seed/reset data, rewrite student profiles, change registration windows, or modify Auth settings/RLS policies.
 
-1. **Google Cloud Console → APIs & Services → OAuth consent screen**:
-   - Choose **Internal** (if your Google Workspace organization is `@mepcoeng.ac.in`) or **External** (and add test users if in testing mode).
-   - Set App name: `MEPCO INDUSTRYTHON 2027`.
-   - Add authorized domain: `vedudhrvicoovqgqovwj.supabase.co` and `industrython27.vercel.app`.
-   - Scopes: `openid`, `email`, `profile`.
-2. **Google Cloud Console → Credentials → Create Credentials → OAuth client ID (Web application)**:
-   - **Authorized JavaScript origins**:
-     - `https://industrython27.vercel.app`
-     - `http://localhost:5173`
-   - **Authorized redirect URIs**:
-     - `https://vedudhrvicoovqgqovwj.supabase.co/auth/v1/callback`
-3. **Supabase Dashboard → Authentication → Providers → Google**:
-   - Enable **Google** provider.
-   - Paste the **Client ID** and **Client Secret** from Google Cloud Console.
-   - Leave **Email** signup disabled (`enable_signup = false` in `supabase/config.toml`).
+For a **new isolated development database only**, apply all migrations in order and then `supabase/seed.sql`. The seed supplies departments, sections, settings, resource placeholders, and 22 problem statements. Do not seed/reset the existing production project as part of an upgrade.
 
-### 3. Create Initial Admin User
+Production Supabase project: `Industrython27`, reference `vedudhrvicoovqgqovwj`. Once CLI authentication is available, inspect `supabase migration list --linked` and deployed function signatures/definitions/grants before planning an upgrade. Local `.temp` link metadata is not proof that migrations are applied. Never repair migration history or replay old migrations blindly.
 
-Sign in once via `/login` with your coordinator `@mepcoeng.ac.in` email, then run in the Supabase SQL Editor:
+## Google OAuth and admin access
+
+The production Supabase Auth site URL is `https://industrython27.vercel.app`; the local config also permits redirects under `http://localhost:5173/**`. OAuth returns through `https://vedudhrvicoovqgqovwj.supabase.co/auth/v1/callback`. The client redirects to `/dashboard` after Google authentication.
+
+Keep the existing Google provider credentials and consent configuration. For a separate development environment, configure its own provider callback and redirect allowlist. `supabase/config.toml` documents local/project intent; it does not prove current hosted provider settings. Do not re-enable email signup or introduce SMTP.
+
+Administrators are recorded in `public.admin_users`, not `admin_roles`. Initial assignment is a deliberate privileged operation after the coordinator signs in:
 
 ```sql
-INSERT INTO public.admin_roles (user_id, role, granted_by)
-SELECT id, 'super_admin', id
-FROM auth.users
+-- Example for a separately authorized setup; replace the placeholder email.
+INSERT INTO public.admin_users(user_id, role, assigned_by)
+SELECT id, 'super_admin', id FROM auth.users
 WHERE lower(email) = 'coordinator@mepcoeng.ac.in'
 ON CONFLICT (user_id) DO NOTHING;
 ```
 
-### 4. Open Registration Window & Upload Starter Kit
+`/admin` provides team/student CSV exports, roster import, registration window controls, problem activation, resource URLs, suspension, change review, and audit history. Resource links can reference externally hosted files or existing Storage URLs; no confirmation Edge Function is shipped or required.
 
-Log in to `/admin`:
-- **Window & PS** tab: Enable registration and set `registration_opens_at` / `registration_closes_at` in `Asia/Kolkata` (`+05:30` ISO timestamps).
-- **Resources & Roster** tab: Paste public URLs for the Submission Guidelines PDF and Editable Presentation Template PPTX (e.g., from Supabase Storage public bucket) and optionally import the CSV student eligibility roster.
+## Verification
 
-### 5. Deploy Confirmation Edge Function (Optional)
-
-```bash
-supabase functions deploy send-registration-confirmation
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:db
+npx playwright install chromium
+npm run test:browser
 ```
 
----
+`test:db` requires local PostgreSQL binaries (`initdb`, `pg_ctl`, `psql`) and Python 3. It creates a disposable cluster under `/tmp`, supplies a minimal Supabase Auth/role harness, applies migrations/seed only there, runs SQL regressions and independent-session races, and removes the cluster. It never reads `.env` or connects to production. It is not a complete hosted Supabase emulator.
 
-## Verification Scripts
+Vitest uses no live credentials. Playwright starts Vite on port 4173 with fixture-only Supabase settings, intercepts API/WebSocket requests, and uses synthetic sessions. It tests desktop/tablet/mobile workflows and saves screenshots under ignored `test-results/`. These tests do **not** verify live Google OAuth, hosted Realtime delivery, or deployed RLS. Perform those checks in an authorized staging environment with multiple real accounts before production rollout.
 
-```bash
-npm run typecheck   # TypeScript strict check
-npm run lint        # ESLint check
-npm test            # Vitest unit & component tests
-npm run build       # Production Vite build
-```
+## Deployment workflow
 
----
+Vercel is linked to GitHub `main` per the project handover. `vercel.json` builds with `npm run build`, serves `dist`, and rewrites SPA routes to `index.html`. Route chunks and separate React/Supabase/validation vendor chunks avoid sending every page in one bundle.
 
-## Static Checkpoint
+1. Finish local checks and review the migration diff. Keep the Git checkpoint.
+2. Authenticate Supabase securely; compare live migration history and deployed schema/functions with local migrations. Record existing registration settings without altering them and confirm a recoverable backup.
+3. Obtain explicit approval for the concrete migration and deployment plan. Do not push `main`, run `db push`, or deploy before approval.
+4. After approval, validate 007/008 on staging first, including real multi-account OAuth, RLS, Realtime, and registration flows. Resolve drift before applying only reviewed pending migrations to production.
+5. Apply backend migrations before deploying the frontend. Four-argument profile clients remain compatible via the safe wrapper; existing frontend RPC signatures are retained.
+6. Deploy the reviewed commit through the approved GitHub/Vercel workflow and perform read-only smoke checks. Preserve registration settings throughout. If frontend rollback is needed, redeploy the prior commit; do not blindly reverse migrations or restore over new production data.
 
-The original 3-file static landing page (`index.html`, `styles.css`, `app.js`) is preserved in Git under tag `static-checkpoint`.
+The original static landing page is preserved in Git at `static-checkpoint`.

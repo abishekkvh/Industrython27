@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '../context/AuthContext';
@@ -16,8 +16,8 @@ function renderLanding() {
 }
 
 describe('Landing Page Visual & Functional Parity', () => {
-  it('renders all 22 problem statements and supports domain filtering & search', () => {
-    renderLanding();
+  it('renders all 22 problem statements and supports domain filtering & search', async () => {
+    await act(async () => { renderLanding(); });
 
     expect(ALL_PROBLEMS).toHaveLength(22);
     expect(screen.getByText(/All 22 industry problem statements/i)).toBeInTheDocument();
@@ -35,8 +35,8 @@ describe('Landing Page Visual & Functional Parity', () => {
     expect(screen.getByText(/Reducing Water Loss and Improving Water-Use Visibility/i)).toBeInTheDocument();
   });
 
-  it('has evaluation criteria weights totaling 100% and renders Starter Kit Coming Soon state', () => {
-    renderLanding();
+  it('has evaluation criteria weights totaling 100% and renders Starter Kit Coming Soon state', async () => {
+    await act(async () => { renderLanding(); });
 
     const totalWeight = EVAL_CRITERIA.reduce((sum, item) => sum + item.weight, 0);
     expect(totalWeight).toBe(100);

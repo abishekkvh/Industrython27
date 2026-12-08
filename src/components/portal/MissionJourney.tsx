@@ -18,7 +18,7 @@ export function MissionJourney({ profile, team, members }: MissionJourneyProps) 
     {
       num: '1',
       title: 'Complete Profile',
-      subtitle: profile?.roll_number ? `${profile.roll_number} verified` : 'Academic details',
+      subtitle: profile?.roll_number ? `${profile.roll_number} profile complete` : 'Academic details',
       done: profileDone,
       current: !profileDone,
       to: '/complete-profile',
@@ -49,7 +49,7 @@ export function MissionJourney({ profile, team, members }: MissionJourneyProps) 
       subtitle: registeredDone ? team?.team_code ?? 'Confirmed' : 'Review & lock entry',
       done: registeredDone,
       current: teamDone && challengeDone && !registeredDone,
-      to: '/register',
+      to: '/team#registration',
     },
   ];
 

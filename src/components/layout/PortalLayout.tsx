@@ -77,9 +77,6 @@ export function PortalLayout({ children }: PortalLayoutProps) {
             <NavLink to="/team" className={navClass}>
               My Team
             </NavLink>
-            <NavLink to="/register" className={navClass}>
-              Register
-            </NavLink>
             {isAdmin && (
               <NavLink to="/admin" className={navClass}>
                 Admin

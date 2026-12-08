@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { getErrorMessage } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { isAllowedMepcoEmail } from '../lib/validation';
 import {
@@ -25,6 +26,7 @@ import type {
 interface AuthContextValue {
   loading: boolean;
   authError: string | null;
+  stateError: string | null;
   clearAuthError: () => void;
   session: Session | null;
   user: User | null;
@@ -48,6 +50,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
+  const [stateError, setStateError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
@@ -59,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [incomingInvitations, setIncomingInvitations] = useState<TeamInvitationView[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const hydrationVersion = useRef(0);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -75,42 +80,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const hydrateForUser = useCallback(
     async (activeSession: Session | null) => {
-      const settings = await fetchEventSettings();
-      setEventSettings(settings);
+      const version = ++hydrationVersion.current;
+      try {
+        const settings = await fetchEventSettings();
+        if (version !== hydrationVersion.current) return;
+        if (!activeSession?.user) {
+          resetUserBoundState();
+          setEventSettings(settings);
+          setStateError(null);
+          return;
+        }
 
-      if (!activeSession?.user) {
-        resetUserBoundState();
-        return;
+        const userEmail = activeSession.user.email ?? '';
+        if (!isAllowedMepcoEmail(userEmail)) {
+          await signOutUser();
+          setSession(null);
+          resetUserBoundState();
+          setAuthError(
+            'Only official @mepcoeng.ac.in Google accounts are permitted. Your session was cleared — please sign in with your Mepco college Google account.'
+          );
+          return;
+        }
+
+        setAuthError(null);
+        const uid = activeSession.user.id;
+        const [myProfile, adminFlag, bundle, myNotifications] = await Promise.all([
+          fetchMyProfile(uid),
+          checkIsAdmin(uid),
+          fetchMyTeamBundle(uid),
+          fetchMyNotifications(uid),
+        ]);
+
+        if (version !== hydrationVersion.current) return;
+        setEventSettings(settings);
+        setProfile(myProfile);
+        setIsAdmin(adminFlag);
+        setTeam(bundle.team);
+        setMembers(bundle.members);
+        setTeamInvitations(bundle.teamInvitations);
+        setIncomingInvitations(bundle.incomingInvitations);
+        setChangeRequests(bundle.changeRequests);
+        setNotifications(myNotifications);
+        setStateError(null);
+      } catch (error) {
+        if (version === hydrationVersion.current) setStateError(getErrorMessage(error, 'Unable to load your workspace. Please retry.'));
+        throw error;
+      } finally {
+        if (version === hydrationVersion.current) setLoading(false);
       }
-
-      const userEmail = activeSession.user.email ?? '';
-      if (!isAllowedMepcoEmail(userEmail)) {
-        await signOutUser();
-        setSession(null);
-        resetUserBoundState();
-        setAuthError(
-          'Only official @mepcoeng.ac.in Google accounts are permitted. Your session was cleared — please sign in with your Mepco college Google account.'
-        );
-        return;
-      }
-
-      setAuthError(null);
-      const uid = activeSession.user.id;
-      const [myProfile, adminFlag, bundle, myNotifications] = await Promise.all([
-        fetchMyProfile(uid),
-        checkIsAdmin(uid),
-        fetchMyTeamBundle(uid),
-        fetchMyNotifications(uid),
-      ]);
-
-      setProfile(myProfile);
-      setIsAdmin(adminFlag);
-      setTeam(bundle.team);
-      setMembers(bundle.members);
-      setTeamInvitations(bundle.teamInvitations);
-      setIncomingInvitations(bundle.incomingInvitations);
-      setChangeRequests(bundle.changeRequests);
-      setNotifications(myNotifications);
     },
     [resetUserBoundState]
   );
@@ -120,7 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await hydrateForUser(null);
       return;
     }
-    const { data } = await supabase.auth.getSession();
+    const { data, error } = await supabase.auth.getSession();
+    if (error) { setStateError(getErrorMessage(error, 'Unable to load session.')); throw error; }
     setSession(data.session);
     await hydrateForUser(data.session);
   }, [hydrateForUser]);
@@ -138,14 +156,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
+      if (error) { setStateError(getErrorMessage(error, 'Unable to load session.')); throw error; }
       if (!mounted) return;
       setSession(data.session);
-      await hydrateForUser(data.session);
-      if (mounted) setLoading(false);
+      // Hydration owns its error/loading state, including superseded requests.
+      await hydrateForUser(data.session).catch(() => {});
     };
 
-    void init();
+    void init().catch((error) => {
+      if (mounted) {
+        setStateError(getErrorMessage(error, 'Unable to load your workspace.'));
+        setLoading(false);
+      }
+    });
 
     if (!supabase) {
       return () => {
@@ -154,10 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setLoading(true);
       setSession(nextSession);
-      hydrateForUser(nextSession).finally(() => {
-        if (mounted) setLoading(false);
-      });
+      void hydrateForUser(nextSession).catch(() => {});
     });
 
     return () => {
@@ -197,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             incoming.type === 'registration_completed' ||
             incoming.type === 'change_request_reviewed'
           ) {
-            void refreshUserState();
+            void refreshUserState().catch(() => {});
           }
         }
       )
@@ -234,21 +257,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'team_members', filter: `team_id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState();
+            void refreshUserState().catch(() => {});
           }
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'team_invitations', filter: `team_id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState();
+            void refreshUserState().catch(() => {});
           }
         )
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'teams', filter: `id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState();
+            void refreshUserState().catch(() => {});
           }
         );
     } else {
@@ -256,7 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'team_invitations', filter: `invited_student_id=eq.${activeUserId}` },
         () => {
-          void refreshUserState();
+          void refreshUserState().catch(() => {});
         }
       );
     }
@@ -268,19 +291,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [activeUserId, activeTeamId, refreshUserState]);
 
+  // Notification refresh handles removed users whose old team rows become invisible under RLS.
+  // Focus and periodic refresh recover missed events after reconnects or suspended tabs.
+  useEffect(() => {
+    if (!activeUserId) return;
+    const refresh = () => { void refreshUserState().catch(() => {}); };
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(onVisible, 30000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
+    };
+  }, [activeUserId, refreshUserState]);
+
   const markNotificationRead = useCallback(async (notificationId: string) => {
+    await apiMarkRead(notificationId);
     setNotifications((prev) =>
       prev.map((n) =>
         n.id === notificationId ? { ...n, is_read: true, read_at: n.read_at ?? new Date().toISOString() } : n
       )
     );
-    await apiMarkRead(notificationId);
   }, []);
 
   const markAllNotificationsRead = useCallback(async () => {
+    await apiMarkAllRead();
     const now = new Date().toISOString();
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true, read_at: n.read_at ?? now })));
-    await apiMarkAllRead();
   }, []);
 
   const logout = useCallback(async () => {
@@ -297,6 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         loading,
         authError,
+        stateError,
         clearAuthError,
         session,
         user: session?.user ?? null,
