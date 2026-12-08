@@ -522,25 +522,32 @@ export function AdminPage() {
               </div>
 
               <div className="portal-card dash-col-6">
-                <h2>Problem Statement Availability</h2>
+                <h2>Problem Statements &amp; Team Counts</h2>
                 <div className="member-list" style={{ marginTop: '1rem', maxHeight: 380, overflowY: 'auto' }}>
-                  {(snapshot?.problems ?? []).map((p) => (
-                    <div key={p.id} className="member-row">
-                      <div className="member-info">
-                        <strong>
-                          #{String(p.id).padStart(2, '0')} {p.title}
-                        </strong>
-                        <span>{p.domain}</span>
+                  {(snapshot?.problems ?? []).map((p) => {
+                    const psTeams = (snapshot?.teams ?? []).filter((t) => t.selected_ps_id === p.id);
+                    const psRegistered = psTeams.filter((t) => t.status === 'registered').length;
+                    const psDraft = psTeams.filter((t) => t.status === 'draft').length;
+                    return (
+                      <div key={p.id} className="member-row">
+                        <div className="member-info">
+                          <strong>
+                            #{String(p.id).padStart(2, '0')} {p.title}
+                          </strong>
+                          <span>
+                            {p.domain} &bull; {psRegistered} registered, {psDraft} draft
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className={p.is_active !== false ? 'btn-soft' : 'btn-danger-soft'}
+                          onClick={() => handleTogglePs(p.id, p.is_active !== false)}
+                        >
+                          {p.is_active !== false ? 'Active' : 'Disabled'}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className={p.is_active !== false ? 'btn-soft' : 'btn-danger-soft'}
-                        onClick={() => handleTogglePs(p.id, p.is_active !== false)}
-                      >
-                        {p.is_active !== false ? 'Active' : 'Disabled'}
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
