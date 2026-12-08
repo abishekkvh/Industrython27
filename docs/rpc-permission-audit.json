@@ -38,7 +38,7 @@
     "category": "admin",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Verified college account + admin; target profile; cannot suspend own account.",
+    "authorization": "Verified college account + admin; existing target profile; non-null suspension state.",
     "effective_privileges": {
       "001-006": {
         "anon": true,
@@ -67,7 +67,7 @@
     "category": "admin",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Verified college account + admin; target statement.",
+    "authorization": "Verified college account + admin; existing target statement; non-null active state.",
     "effective_privileges": {
       "001-006": {
         "anon": true,
@@ -337,7 +337,7 @@
     "category": "verified account",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Verified college account; invitation recipient matched by own UID/email; supports pre-profile hydration.",
+    "authorization": "Verified college account; invitation recipient matched by own UID; supports pre-profile hydration.",
     "effective_privileges": {
       "001-006": {
         "anon": true,
@@ -366,7 +366,7 @@
     "category": "verified account",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Verified college account; target team member or admin; otherwise no rows. Supports hydration without making incomplete-profile mutation possible.",
+    "authorization": "Verified college account; target team member or admin; otherwise access denied. Supports hydration without making incomplete-profile mutation possible.",
     "effective_privileges": {
       "001-006": {
         "anon": true,
@@ -395,7 +395,7 @@
     "category": "RLS helper",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Boolean RLS helper scoped to current non-null UID/email and pending invitation.",
+    "authorization": "Boolean RLS helper scoped to current non-null UID and pending invitation.",
     "effective_privileges": {
       "001-006": {
         "anon": true,
@@ -712,7 +712,7 @@
     "category": "eligible student",
     "owner": "postgres",
     "search_path": "pg_catalog, pg_temp",
-    "authorization": "Eligible unsuspended profile; open window; pending invitation addressed to current UID/email; draft team; locked capacity/one active membership.",
+    "authorization": "Eligible unsuspended profile; open window for acceptance; pending invitation addressed to current UID/email; draft team; locked capacity/one active membership.",
     "effective_privileges": {
       "001-006": {
         "anon": true,

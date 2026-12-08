@@ -192,7 +192,9 @@ BEGIN
     RAISE EXCEPTION 'Admin privileges required.';
   END IF;
 
+  IF p_is_suspended IS NULL THEN RAISE EXCEPTION 'Specify the suspension state.'; END IF;
   UPDATE public.student_profiles SET is_suspended = p_is_suspended WHERE id = p_student_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Student profile not found.'; END IF;
 
   INSERT INTO public.audit_logs (actor_id, actor_role, action, entity_type, entity_id, details)
   VALUES (auth.uid(), 'admin', CASE WHEN p_is_suspended THEN 'student_suspended' ELSE 'student_unsuspended' END, 'student_profile', p_student_id::text, '{}'::jsonb);
@@ -215,7 +217,9 @@ BEGIN
     RAISE EXCEPTION 'Admin privileges required.';
   END IF;
 
+  IF p_is_active IS NULL THEN RAISE EXCEPTION 'Specify the active state.'; END IF;
   UPDATE public.problem_statements SET is_active = p_is_active WHERE id = p_ps_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Problem statement not found.'; END IF;
 END;
 $$;
 
@@ -252,6 +256,7 @@ BEGIN
         registration_closes_at = p_closes_at
     WHERE id = 1
     RETURNING * INTO v_row;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Event settings not found.'; END IF;
 
   INSERT INTO public.audit_logs (actor_id, actor_role, action, entity_type, entity_id, details)
   VALUES (v_uid, 'admin', 'event_settings_updated', 'event_settings', '1', jsonb_build_object('enabled', p_registration_enabled, 'opens_at', p_opens_at, 'closes_at', p_closes_at));
@@ -289,6 +294,7 @@ BEGIN
         filename = COALESCE(NULLIF(trim(p_filename), ''), filename)
     WHERE resource_key = p_resource_key
     RETURNING * INTO v_row;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Resource not found.'; END IF;
 
   RETURN v_row;
 END;

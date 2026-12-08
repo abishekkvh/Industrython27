@@ -7,8 +7,8 @@ Every listed function is owned by `postgres`. Migration 009 sets `search_path = 
 | Signature | Mode after 009 | Baseline 001–006 A/H/S | After 007/008 A/H/S | After 009 A/H/S | Authorization / ownership |
 | --- | --- | --- | --- | --- | --- |
 | `public.admin_review_change_request(UUID, TEXT, TEXT)` | DEFINER | yes/yes/yes | no/yes/yes | no/yes/yes | Verified college account + admin; pending request; registered team for approval; row locks; reject ambiguous/no-op changes; atomic apply/status update. |
-| `public.admin_set_student_suspended(UUID, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account + admin; target profile; cannot suspend own account. |
-| `public.admin_toggle_problem_statement(INTEGER, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account + admin; target statement. |
+| `public.admin_set_student_suspended(UUID, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account + admin; existing target profile; non-null suspension state. |
+| `public.admin_toggle_problem_statement(INTEGER, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account + admin; existing target statement; non-null active state. |
 | `public.admin_update_event_settings(BOOLEAN, TIMESTAMPTZ, TIMESTAMPTZ)` | DEFINER | — | — | — | Verified college account + admin; non-null enabled flag; ordered optional timestamps. |
 | `public.admin_update_resource(TEXT, TEXT, TEXT, TEXT)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account + admin; existing resource key. |
 | `public.cancel_team_invitation(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; pending invitation; leader of its draft team. |
@@ -18,9 +18,9 @@ Every listed function is owned by `postgres`. Migration 009 sets `search_path = 
 | `public.create_team(TEXT)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; no existing active membership; valid unique active team name. |
 | `public.disband_draft_team(UUID)` | DEFINER | — | no/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; draft team leader; locked team; release all members/cancel invitations/audit/notify atomically. |
 | `public.enforce_mepco_email_domain()` | DEFINER | yes/yes/yes | yes/yes/yes | no/no/yes | Auth trigger only; validates NEW.email strict college domain. Trigger invocation is independent of client EXECUTE privilege. |
-| `public.get_my_incoming_invitations()` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account; invitation recipient matched by own UID/email; supports pre-profile hydration. |
-| `public.get_team_invitations_with_details(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account; target team member or admin; otherwise no rows. Supports hydration without making incomplete-profile mutation possible. |
-| `public.has_pending_invite_for_team(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Boolean RLS helper scoped to current non-null UID/email and pending invitation. |
+| `public.get_my_incoming_invitations()` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account; invitation recipient matched by own UID; supports pre-profile hydration. |
+| `public.get_team_invitations_with_details(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account; target team member or admin; otherwise access denied. Supports hydration without making incomplete-profile mutation possible. |
+| `public.has_pending_invite_for_team(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Boolean RLS helper scoped to current non-null UID and pending invitation. |
 | `public.is_admin()` | DEFINER | yes/yes/yes | yes/yes/yes | yes/yes/yes | Boolean RLS helper; current UID only; false for null UID. Anonymous execution retained because public reference-table policies evaluate it. |
 | `public.is_registration_open()` | DEFINER | yes/yes/yes | yes/yes/yes | yes/yes/yes | Intentionally public read-only boolean from registration settings; no mutation. |
 | `public.is_team_leader(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Boolean RLS helper; current non-null UID must own target team. |
@@ -31,7 +31,7 @@ Every listed function is owned by `postgres`. Migration 009 sets `search_path = 
 | `public.mark_notification_read(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Verified college account; target notification ID AND recipient=current UID. Foreign/missing notification is a harmless no-op. |
 | `public.remove_team_member(UUID, UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; draft team leader; target confirmed regular member; cannot remove self/leader. |
 | `public.rename_draft_team(UUID, TEXT)` | DEFINER | — | no/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; locked draft team owned by caller; valid unique active name. |
-| `public.respond_team_invitation(UUID, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; pending invitation addressed to current UID/email; draft team; locked capacity/one active membership. |
+| `public.respond_team_invitation(UUID, BOOLEAN)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window for acceptance; pending invitation addressed to current UID/email; draft team; locked capacity/one active membership. |
 | `public.select_team_problem_statement(UUID, INTEGER)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; explicit null-UID rejection; open window; locked draft team leader; selected statement active. |
 | `public.send_team_invitation(UUID, TEXT)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Eligible unsuspended profile; open window; locked draft team leader; eligible target outside active teams; capacity/pending checks. |
 | `public.shares_team_with(UUID)` | DEFINER | yes/yes/yes | yes/yes/yes | no/yes/yes | Boolean RLS helper; current non-null UID and target UID share confirmed membership. |

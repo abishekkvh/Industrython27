@@ -188,6 +188,18 @@ SELECT public.security_assert((SELECT selected_ps_id=1 FROM public.teams WHERE i
 -- Admin with verified email, no student profile can read/manage settings; invalid/null settings rejected.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000008',false);
+SELECT public.admin_set_student_suspended('20000000-0000-0000-0000-000000000006',true);
+SELECT public.security_assert((SELECT is_suspended FROM public.student_profiles WHERE id='20000000-0000-0000-0000-000000000006'),'admin can suspend target');
+SELECT public.admin_set_student_suspended('20000000-0000-0000-0000-000000000006',false);
+SELECT public.admin_toggle_problem_statement(1,false);
+SELECT public.security_assert((SELECT NOT is_active FROM public.problem_statements WHERE id=1),'admin can toggle statement');
+SELECT public.admin_toggle_problem_statement(1,true);
+SELECT public.admin_update_resource('guidelines_pdf','https://example.com/synthetic.pdf',NULL,'synthetic.pdf');
+SELECT public.security_denied('SELECT public.admin_set_student_suspended(NULL,true)',NULL);
+SELECT public.security_denied('SELECT public.admin_set_student_suspended(''20000000-0000-0000-0000-000000000006'',NULL)',NULL);
+SELECT public.security_denied('SELECT public.admin_toggle_problem_statement(NULL,true)',NULL);
+SELECT public.security_denied('SELECT public.admin_toggle_problem_statement(1,NULL)',NULL);
+SELECT public.security_denied('SELECT public.admin_update_resource(NULL,NULL,NULL,NULL)',NULL);
 SELECT public.admin_update_event_settings(false,NULL,NULL);
 SELECT public.security_denied('SELECT public.admin_update_event_settings(NULL,NULL,NULL)',NULL);
 SELECT public.security_denied('SELECT public.admin_update_event_settings(true,''2030-02-02'',''2030-01-01'')',NULL);
