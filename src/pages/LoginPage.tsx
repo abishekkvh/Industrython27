@@ -1,35 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AUTH_CONFIG, EVENT_INFO } from '../config/constants';
+import { useState } from 'react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { EVENT_INFO } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { emailSchema, normalizeEmail, otpSchema } from '../lib/validation';
-import { sendCollegeOtp, verifyCollegeOtp } from '../services/api';
+import { signInWithGoogle } from '../services/api';
 
 export function LoginPage() {
-  const { user, profile, refreshUserState } = useAuth();
-  const navigate = useNavigate();
+  const { user, profile, authError, clearAuthError } = useAuth();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from ?? '/dashboard';
 
-  const [step, setStep] = useState<'email' | 'otp'>('email');
-  const [emailInput, setEmailInput] = useState('');
-  const [normalizedEmail, setNormalizedEmail] = useState('');
-  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
-
-  const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setInterval(() => {
-      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [cooldown]);
 
   if (user) {
     if (profile?.roll_number) {
@@ -38,118 +20,20 @@ export function LoginPage() {
     return <Navigate to="/complete-profile" replace />;
   }
 
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const activeError = errorMsg || authError;
+
+  const handleGoogleSignIn = async () => {
     setErrorMsg(null);
-    setInfoMsg(null);
-
-    const parsed = emailSchema.safeParse(emailInput);
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? 'Enter a valid @mepcoeng.ac.in email.');
-      return;
-    }
-
-    const cleanEmail = normalizeEmail(parsed.data);
+    clearAuthError();
     setSubmitting(true);
     try {
-      await sendCollegeOtp(cleanEmail);
-      setNormalizedEmail(cleanEmail);
-      setOtpDigits(['', '', '', '', '', '']);
-      setStep('otp');
-      setCooldown(AUTH_CONFIG.resendCooldownSeconds);
-      setInfoMsg(`A 6-digit verification code has been sent to ${cleanEmail}.`);
-      window.setTimeout(() => digitRefs.current[0]?.focus(), 50);
+      await signInWithGoogle();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send OTP. Please try again.');
-    } finally {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to start Google sign-in. Please try again.'
+      );
       setSubmitting(false);
     }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    const token = otpDigits.join('');
-    const parsed = otpSchema.safeParse(token);
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? 'Enter all 6 digits of your OTP.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await verifyCollegeOtp(normalizedEmail, parsed.data);
-      await refreshUserState();
-      navigate(fromPath, { replace: true });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid or expired OTP code.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleResend = async () => {
-    if (cooldown > 0 || submitting) return;
-    setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      await sendCollegeOtp(normalizedEmail);
-      setCooldown(AUTH_CONFIG.resendCooldownSeconds);
-      setInfoMsg(`A fresh 6-digit code was sent to ${normalizedEmail}.`);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to resend OTP.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDigitChange = (index: number, raw: string) => {
-    const cleaned = raw.replace(/\D/g, '');
-    if (!cleaned) {
-      const next = [...otpDigits];
-      next[index] = '';
-      setOtpDigits(next);
-      return;
-    }
-    if (cleaned.length > 1) {
-      const chars = cleaned.slice(0, 6).split('');
-      const next = ['', '', '', '', '', ''];
-      chars.forEach((c, i) => {
-        next[i] = c;
-      });
-      setOtpDigits(next);
-      const focusIdx = Math.min(chars.length, 5);
-      digitRefs.current[focusIdx]?.focus();
-      return;
-    }
-    const next = [...otpDigits];
-    next[index] = cleaned;
-    setOtpDigits(next);
-    if (index < 5) {
-      digitRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      digitRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      digitRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < 5) {
-      digitRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
-    e.preventDefault();
-    const next = ['', '', '', '', '', ''];
-    pasted.split('').forEach((c, i) => {
-      next[i] = c;
-    });
-    setOtpDigits(next);
-    digitRefs.current[Math.min(pasted.length, 5)]?.focus();
   };
 
   return (
@@ -174,16 +58,16 @@ export function LoginPage() {
           <span className="hero-pill">
             {EVENT_INFO.eligibilityLabel} &bull; {EVENT_INFO.eventDateLabel}
           </span>
-          <h1 className="auth-sky-title">Verify with your college email.</h1>
+          <h1 className="auth-sky-title">Sign in with your college Google account.</h1>
           <p className="auth-sky-subtitle">
-            Passwordless 6-digit OTP sign-in exclusively for <strong>@mepcoeng.ac.in</strong> students.
-            Form your 4&ndash;6 member team, choose an industry challenge, and lock in your registration.
+            One-click Google authentication exclusively for <strong>@mepcoeng.ac.in</strong> students.
+            Form your 4&ndash;6 member team, choose an industry challenge, and track live invitations in-app.
           </p>
 
           <div className="auth-illus-card">
             <div>
-              <strong>No Passwords Needed</strong>
-              <span>Instant one-time verification code sent to your Mepco inbox.</span>
+              <strong>Official College Google Account Only</strong>
+              <span>Personal Gmail accounts are automatically blocked at sign-in.</span>
             </div>
           </div>
         </div>
@@ -202,132 +86,53 @@ export function LoginPage() {
           {!isSupabaseConfigured && (
             <div className="alert-banner alert-warning" role="alert">
               <strong>Supabase not configured:</strong> Set <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_ANON_KEY</code> in <code>.env</code> to enable live OTP sign-in.
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> in <code>.env</code> to enable Google OAuth.
             </div>
           )}
 
-          {step === 'email' ? (
-            <>
-              <h1>Student Sign In</h1>
-              <p className="auth-card-sub">
-                Enter your official <strong>@mepcoeng.ac.in</strong> email address to receive a 6-digit login code.
-              </p>
+          <h1>Student Sign In</h1>
+          <p className="auth-card-sub">
+            Choose your official <strong>@mepcoeng.ac.in</strong> Google Workspace account to continue to
+            the registration portal.
+          </p>
 
-              {errorMsg && (
-                <div className="alert-banner alert-error" role="alert">
-                  {errorMsg}
-                </div>
-              )}
-
-              <form onSubmit={handleSendOtp} noValidate>
-                <div className="field-group">
-                  <label htmlFor="login-email" className="field-label">
-                    College Email Address
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    className="field-input"
-                    placeholder="24cs001@mepcoeng.ac.in"
-                    autoComplete="email"
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    required
-                  />
-                  <span className="field-hint">
-                    Only exact <code>@mepcoeng.ac.in</code> addresses are accepted.
-                  </span>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-primary-blue btn-full"
-                  disabled={submitting || !isSupabaseConfigured}
-                >
-                  {submitting ? 'Sending 6-Digit Code...' : 'Send 6-Digit OTP'}
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <h1>Enter 6-Digit OTP</h1>
-              <p className="auth-card-sub">
-                Code sent to <strong>{normalizedEmail}</strong>. Check your Mepco inbox or spam folder.
-              </p>
-
-              {infoMsg && (
-                <div className="alert-banner alert-info" role="status">
-                  {infoMsg}
-                </div>
-              )}
-              {errorMsg && (
-                <div className="alert-banner alert-error" role="alert">
-                  {errorMsg}
-                </div>
-              )}
-
-              <form onSubmit={handleVerifyOtp} noValidate>
-                <div className="otp-grid" role="group" aria-label="6-digit OTP code">
-                  {otpDigits.map((digit, index) => (
-                    <input
-                      key={index}
-                      ref={(el) => {
-                        digitRefs.current[index] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      aria-label={`OTP digit ${index + 1}`}
-                      className="otp-digit"
-                      value={digit}
-                      onChange={(e) => handleDigitChange(index, e.target.value)}
-                      onKeyDown={(e) => handleDigitKeyDown(index, e)}
-                      onPaste={handlePaste}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-primary-blue btn-full"
-                  disabled={submitting}
-                >
-                  {submitting ? 'Verifying...' : 'Verify & Continue'}
-                </button>
-              </form>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                  marginTop: '1rem',
-                }}
-              >
-                <button
-                  type="button"
-                  className="btn-soft"
-                  disabled={cooldown > 0 || submitting}
-                  onClick={handleResend}
-                >
-                  {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-soft"
-                  onClick={() => {
-                    setStep('email');
-                    setErrorMsg(null);
-                    setInfoMsg(null);
-                  }}
-                >
-                  Change Email
-                </button>
-              </div>
-            </>
+          {activeError && (
+            <div className="alert-banner alert-error" role="alert">
+              {activeError}
+            </div>
           )}
+
+          <button
+            type="button"
+            className="google-signin-btn"
+            disabled={submitting || !isSupabaseConfigured}
+            onClick={handleGoogleSignIn}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.29 14.29A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.57.38-2.29V6.61H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l4-3.1Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+              />
+            </svg>
+            <span>{submitting ? 'Redirecting to Google...' : 'Sign in with Google'}</span>
+          </button>
+
+          <div className="alert-banner alert-info" style={{ marginTop: '1.15rem', marginBottom: 0 }}>
+            <strong>Note:</strong> Only 2nd-year (<code>25...</code>) and 3rd-year (<code>24...</code>){' '}
+            students with a verified <code>@mepcoeng.ac.in</code> Google account are eligible.
+          </div>
         </div>
       </main>
     </div>

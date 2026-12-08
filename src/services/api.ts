@@ -1,10 +1,11 @@
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
 import { DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS } from '../config/constants';
 import { isSupabaseConfigured, requireSupabase, supabase } from '../lib/supabase';
-import { isAllowedMepcoEmail, normalizeEmail, normalizeRollNumber } from '../lib/validation';
+import { normalizeRollNumber } from '../lib/validation';
 import type {
   AcademicDepartment,
   AcademicSection,
+  AppNotification,
   AuditLogEntry,
   ChangeRequest,
   ChangeRequestType,
@@ -72,28 +73,18 @@ export async function fetchOfficialResources(): Promise<OfficialResource[]> {
   return data as OfficialResource[];
 }
 
-export async function sendCollegeOtp(rawEmail: string): Promise<void> {
-  const email = normalizeEmail(rawEmail);
-  if (!isAllowedMepcoEmail(email)) {
-    throw new Error('Only official @mepcoeng.ac.in college email addresses are permitted.');
-  }
+export async function signInWithGoogle(): Promise<void> {
   const client = requireSupabase();
-  const { error } = await client.auth.signInWithOtp({
-    email,
+  const redirectTo = `${window.location.origin}/dashboard`;
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'google',
     options: {
-      shouldCreateUser: true,
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+        hd: 'mepcoeng.ac.in',
+      },
     },
-  });
-  if (error) throw error;
-}
-
-export async function verifyCollegeOtp(rawEmail: string, token: string): Promise<void> {
-  const email = normalizeEmail(rawEmail);
-  const client = requireSupabase();
-  const { error } = await client.auth.verifyOtp({
-    email,
-    token: token.trim(),
-    type: 'email',
   });
   if (error) throw error;
 }
@@ -130,6 +121,7 @@ export async function completeStudentProfile(payload: {
   roll_number: string;
   department_code: string;
   section_code: string;
+  avatar_url?: string | null;
 }): Promise<StudentProfile> {
   const client = requireSupabase();
   const { data, error } = await client.rpc('complete_student_profile', {
@@ -137,6 +129,7 @@ export async function completeStudentProfile(payload: {
     p_roll_number: normalizeRollNumber(payload.roll_number),
     p_department_code: payload.department_code,
     p_section_code: payload.section_code,
+    p_avatar_url: payload.avatar_url ?? null,
   });
   if (error) throw error;
   return data as StudentProfile;
@@ -340,17 +333,33 @@ export async function submitFinalRegistration(
     p_cancel_pending_invites: cancelPendingInvites,
   });
   if (error) throw error;
-
-  // Optional Edge Function confirmation log (best-effort, non-blocking)
-  try {
-    await client.functions.invoke('send-registration-confirmation', {
-      body: { teamId },
-    });
-  } catch {
-    // Non-fatal if Edge Function is not deployed yet
-  }
-
   return data as Team;
+}
+
+export async function fetchMyNotifications(userId: string): Promise<AppNotification[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('recipient_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return (data as AppNotification[]) ?? [];
+}
+
+export async function markNotificationRead(notificationId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('mark_notification_read', {
+    p_notification_id: notificationId,
+  });
+  if (error) throw error;
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('mark_all_notifications_read');
+  if (error) throw error;
 }
 
 export async function submitChangeRequest(

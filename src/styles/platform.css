@@ -743,3 +743,301 @@
     grid-column: span 12;
   }
 }
+
+/* =========================================================
+   GOOGLE OAUTH BUTTON & ONBOARDING BADGE
+   ========================================================= */
+.google-signin-btn {
+  inline-size: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.72rem;
+  padding: 0.85rem 1.35rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(25, 55, 115, 0.16);
+  background: #ffffff;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(17, 46, 102, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.google-signin-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--surface-page);
+  border-color: var(--accent-blue);
+  box-shadow: 0 14px 30px rgba(53, 117, 227, 0.16);
+}
+
+.google-signin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.onboarding-google-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 1rem;
+  border-radius: 16px;
+  background: var(--surface-page);
+  border: 1px solid var(--border-subtle);
+  margin-block-end: 1rem;
+}
+
+.onboarding-google-badge strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--ink-primary);
+}
+
+.onboarding-google-badge span {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.onboarding-avatar {
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(17, 46, 102, 0.15);
+}
+
+.portal-user-avatar {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+/* =========================================================
+   IN-APP NOTIFICATION BELL & DROPDOWN PANEL
+   ========================================================= */
+.notif-wrap {
+  position: relative;
+}
+
+.notif-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.notif-bell-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.notif-badge {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-gold);
+  color: var(--ink-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(17, 46, 102, 0.25);
+}
+
+.notif-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  inline-size: min(400px, calc(100vw - 2rem));
+  max-block-size: min(520px, 78dvh);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(17, 46, 102, 0.22);
+  overflow: hidden;
+  z-index: 80;
+}
+
+.notif-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.95rem 1.15rem;
+  background: var(--surface-tint);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.notif-panel-head strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.notif-panel-head span {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.notif-mark-all-btn {
+  border: 0;
+  background: transparent;
+  color: var(--accent-blue);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notif-mark-all-btn:hover {
+  text-decoration: underline;
+}
+
+.notif-list {
+  overflow-y: auto;
+  padding: 0.55rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.notif-empty {
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.notif-empty strong {
+  display: block;
+  font-size: 0.94rem;
+  margin-block-end: 0.25rem;
+}
+
+.notif-empty span {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.85rem;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease;
+}
+
+.notif-item.is-unread {
+  background: #f5f9ff;
+  border-color: rgba(53, 117, 227, 0.18);
+}
+
+.notif-icon {
+  flex: none;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+}
+
+.notif-icon.tone-blue { background: #e8f1ff; color: #2b69dc; }
+.notif-icon.tone-green { background: #dcfce7; color: #166534; }
+.notif-icon.tone-amber { background: #fef3c7; color: #92400e; }
+.notif-icon.tone-slate { background: #f1f5f9; color: #475569; }
+.notif-icon.tone-red { background: #fee2e2; color: #b91c1c; }
+.notif-icon.tone-gold { background: #fff7d6; color: #854d0e; }
+
+.notif-body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.notif-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.notif-title-row strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.notif-unread-dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+.notif-body p {
+  margin: 0.22rem 0 0.32rem;
+  font-size: 0.81rem;
+  line-height: 1.42;
+  color: var(--ink-secondary);
+}
+
+.notif-time {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.notif-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.5rem;
+}
+
+.notif-mini-btn {
+  padding: 0.34rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.notif-read-link {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.2rem 0.35rem;
+}
+
+.notif-read-link:hover {
+  color: var(--accent-blue);
+}
+
+@media (max-width: 640px) {
+  .notif-panel {
+    position: fixed;
+    inset-block-start: 68px;
+    inset-inline: 1rem;
+    inline-size: auto;
+  }
+}

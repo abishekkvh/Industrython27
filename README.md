@@ -9,10 +9,11 @@ Preserves 100% of the static landing page's visual identity (sky-blue atmospheri
 ## Architecture Overview
 
 - **Frontend**: React 19, TypeScript (strict mode), Vite, React Router v7, React Hook Form + Zod, custom CSS (`src/styles/landing.css` + `src/styles/platform.css`).
-- **Backend & Database**: Supabase (PostgreSQL, Passwordless Email OTP Auth, Row Level Security, `SECURITY DEFINER` transactional RPCs, Storage, Edge Functions).
+- **Backend & Database**: Supabase (PostgreSQL, Google OAuth Authentication, Row Level Security, `SECURITY DEFINER` transactional RPCs, Realtime Notifications, Storage).
 - **Security Model**:
   - Public landing page works standalone without credentials.
-  - Passwordless 6-digit email OTP authentication restricted strictly to `@mepcoeng.ac.in` on both client (`src/lib/validation.ts`) and database (`enforce_mepco_email_domain` trigger on `auth.users`).
+  - Google OAuth authentication restricted strictly to `@mepcoeng.ac.in` via Google `hd=mepcoeng.ac.in` hint, client session guard (`AuthContext.tsx`), and database trigger (`enforce_mepco_email_domain` on `auth.users`).
+  - Persistent in-app notifications (`public.notifications`) with Supabase Realtime subscriptions; students can only read/mark-read their own notifications and cannot insert notifications for others.
   - Deny-by-default RLS on all 14 tables (`supabase/migrations/002_rls_and_rpcs.sql`).
   - Atomic, race-condition-safe team creation, capacity enforcement (4–6 confirmed members), 1-team-per-student enforcement, and final registration locking inside `SECURITY DEFINER` PostgreSQL RPCs.
   - No `service_role` key is ever bundled or referenced in frontend code.
@@ -71,14 +72,23 @@ In your Supabase Dashboard **SQL Editor** (or via Supabase CLI `supabase db push
 2. `supabase/migrations/002_rls_and_rpcs.sql` — Enables deny-by-default RLS on all tables and installs all 17 `SECURITY DEFINER` transactional RPCs with explicit `REVOKE`/`GRANT` permissions.
 3. `supabase/seed.sql` — Seeds departments, sections, singleton `event_settings` (`registration_enabled = false`), `official_resources` (`public_url = NULL`), and all 22 `problem_statements`.
 
-### 2. Configure 6-Digit Email OTP & SMTP
+### 2. Configure Google OAuth (Google Cloud Console + Supabase)
 
-1. In Supabase Dashboard → **Authentication → Providers → Email**:
-   - Enable **Email** provider.
-   - Disable **Confirm email** password signups if you want OTP-only login.
-2. In **Authentication → Email Templates → Magic Link / OTP**:
-   - Include `{{ .Token }}` in the email body so students receive a **6-digit numeric OTP** code instead of (or alongside) a magic link.
-3. Configure custom SMTP (e.g., institutional relay, Resend, or Postmark) under **Project Settings → Authentication → SMTP Settings** so `@mepcoeng.ac.in` emails are delivered reliably without hitting Supabase's built-in rate limits.
+1. **Google Cloud Console → APIs & Services → OAuth consent screen**:
+   - Choose **Internal** (if your Google Workspace organization is `@mepcoeng.ac.in`) or **External** (and add test users if in testing mode).
+   - Set App name: `MEPCO INDUSTRYTHON 2027`.
+   - Add authorized domain: `vedudhrvicoovqgqovwj.supabase.co` and `industrython27.vercel.app`.
+   - Scopes: `openid`, `email`, `profile`.
+2. **Google Cloud Console → Credentials → Create Credentials → OAuth client ID (Web application)**:
+   - **Authorized JavaScript origins**:
+     - `https://industrython27.vercel.app`
+     - `http://localhost:5173`
+   - **Authorized redirect URIs**:
+     - `https://vedudhrvicoovqgqovwj.supabase.co/auth/v1/callback`
+3. **Supabase Dashboard → Authentication → Providers → Google**:
+   - Enable **Google** provider.
+   - Paste the **Client ID** and **Client Secret** from Google Cloud Console.
+   - Leave **Email** signup disabled (`enable_signup = false` in `supabase/config.toml`).
 
 ### 3. Create Initial Admin User
 

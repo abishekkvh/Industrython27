@@ -17,6 +17,15 @@ export function CompleteProfilePage() {
   const [sections, setSections] = useState<AcademicSection[]>(DEFAULT_SECTIONS);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const googleName =
+    (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.name as string | undefined) ||
+    '';
+  const googleAvatar =
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined) ||
+    null;
+
   const {
     register,
     handleSubmit,
@@ -26,12 +35,18 @@ export function CompleteProfilePage() {
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      full_name: profile?.full_name ?? '',
+      full_name: profile?.full_name ?? googleName,
       roll_number: profile?.roll_number ?? '',
       department_code: profile?.department_code ?? 'CSE',
       section_code: profile?.section_code ?? 'A',
     },
   });
+
+  useEffect(() => {
+    if (googleName) {
+      setValue('full_name', googleName);
+    }
+  }, [googleName, setValue]);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +79,7 @@ export function CompleteProfilePage() {
         roll_number: normalizeRollNumber(values.roll_number),
         department_code: values.department_code,
         section_code: values.section_code,
+        avatar_url: googleAvatar,
       });
       await refreshUserState();
       navigate('/dashboard', { replace: true });
@@ -87,15 +103,24 @@ export function CompleteProfilePage() {
         >
           Complete your student profile
         </h1>
-        <p className="field-hint" style={{ fontSize: '0.92rem', marginBottom: '1.25rem' }}>
+        <p className="field-hint" style={{ fontSize: '0.92rem', marginBottom: '1rem' }}>
           Only verified 2nd Year (<code>25...</code>) and 3rd Year (<code>24...</code>) Mepco students may
           create or join hackathon teams.
         </p>
 
+        <div className="onboarding-google-badge">
+          {googleAvatar && (
+            <img src={googleAvatar} alt="" className="onboarding-avatar" referrerPolicy="no-referrer" />
+          )}
+          <div>
+            <strong>{googleName || 'Verified Mepco Student'}</strong>
+            <span>{user?.email ?? ''}</span>
+          </div>
+        </div>
+
         <div className="alert-banner alert-info">
-          <strong>Roll-Number Notice:</strong> When an official college eligibility roster is not imported,
-          roll-number format validation verifies syntax and year prefix (<code>24</code> or <code>25</code>)
-          but does not independently prove institutional ownership of that roll number.
+          <strong>Identity Verification:</strong> When an official college eligibility roster is imported,
+          your roll number is verified directly against your <code>@mepcoeng.ac.in</code> record.
         </div>
 
         {submitError && (
@@ -107,7 +132,7 @@ export function CompleteProfilePage() {
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="field-group">
             <label htmlFor="profile-email" className="field-label">
-              Verified College Email
+              Verified College Email (Google)
             </label>
             <input
               id="profile-email"

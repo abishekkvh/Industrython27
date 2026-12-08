@@ -52,6 +52,7 @@ export interface StudentProfile {
   year_of_study: StudyYear;
   roster_verified: boolean;
   is_suspended: boolean;
+  avatar_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -176,5 +177,28 @@ export interface AuditLogEntry {
   entity_type: string;
   entity_id: string | null;
   details: Record<string, unknown>;
+  created_at: string;
+}
+
+export type NotificationType =
+  | 'invitation_received'
+  | 'invitation_accepted'
+  | 'invitation_declined'
+  | 'invitation_cancelled'
+  | 'membership_removed'
+  | 'registration_completed'
+  | 'change_request_submitted'
+  | 'change_request_reviewed';
+
+export interface AppNotification {
+  id: string;
+  recipient_id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  action_url: string | null;
+  is_read: boolean;
+  read_at: string | null;
   created_at: string;
 }

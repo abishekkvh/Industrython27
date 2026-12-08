@@ -38,11 +38,6 @@ export const emailSchema = z
     message: `Only official ${AUTH_CONFIG.allowedEmailDomain} college email addresses are permitted.`,
   });
 
-export const otpSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{6}$/, 'Enter the 6-digit numerical OTP sent to your college email.');
-
 export const rollNumberSchema = z
   .string()
   .transform(normalizeRollNumber)

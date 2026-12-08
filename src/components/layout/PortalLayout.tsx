@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { NotificationBell } from './NotificationBell';
 
 interface PortalLayoutProps {
   children: ReactNode;
@@ -17,6 +18,12 @@ export function PortalLayout({ children }: PortalLayoutProps) {
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `portal-nav-link${isActive ? ' is-active' : ''}`;
+
+  const avatarUrl =
+    profile?.avatar_url ||
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined) ||
+    null;
 
   return (
     <div className="portal-page">
@@ -58,10 +65,16 @@ export function PortalLayout({ children }: PortalLayoutProps) {
           </nav>
 
           <div className="portal-user-bar">
+            {user && <NotificationBell />}
             <span className="portal-user-chip" title={user?.email ?? ''}>
-              {profile?.roll_number
-                ? `${profile.roll_number} · ${profile.full_name}`
-                : user?.email ?? 'Authenticated'}
+              {avatarUrl && (
+                <img src={avatarUrl} alt="" className="portal-user-avatar" referrerPolicy="no-referrer" />
+              )}
+              <span>
+                {profile?.roll_number
+                  ? `${profile.roll_number} · ${profile.full_name}`
+                  : user?.email ?? 'Authenticated'}
+              </span>
             </span>
             <button type="button" className="portal-logout-btn" onClick={handleLogout}>
               Sign out
