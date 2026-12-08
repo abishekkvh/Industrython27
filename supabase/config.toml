@@ -1,0 +1,16 @@
+project_id = "vedudhrvicoovqgqovwj"
+
+[auth]
+site_url = "https://industrython27.vercel.app"
+additional_redirect_urls = [
+  "https://industrython27.vercel.app/**",
+  "http://localhost:5173/**"
+]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 300
