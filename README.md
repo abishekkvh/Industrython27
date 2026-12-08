@@ -179,3 +179,10 @@ Migration 009 is local only. It removes unnecessary anonymous/client execution a
 - [Recovery, configuration coverage, staging costs and forward-fix procedure](docs/recovery-and-staging.md).
 
 The organization is independently confirmed **Free**. No verified production recovery point or hosted authenticated staging test exists yet. A fresh dry-run includes only 007, 008 and 009; no production migration has run. Earlier dated inspection/advisory sections above record their historical state; the final security report below supersedes them where remediation changes that state. Production remains **NO-GO** pending recovery and hosted staging verification and explicit rollout approval.
+
+
+## Final local security verification
+
+[Full security readiness report](docs/security-readiness-report.md): 009 is implemented locally; all 33 RPC signatures audited, excessive client grants removed, null identity checks enforced, RLS/service-role behavior preserved, and synthetic restoration verified. Typecheck/lint/build pass, 67 unit/component tests pass, 24 browser tests pass (one baseline capture intentionally skipped), and isolated SQL/concurrency/recovery tests pass. Zod is now 4.6.7, Vitest/mocker 4.1.12; Tinypool is removed. Full and production-only npm audits report zero known vulnerabilities. This supersedes the historical open-dependency state above. Validation gzip grows by 11.71 kB; route splitting and desktop styling are retained.
+
+Production remains **NO-GO**: 007/008/009 have not run remotely, a real production backup/hosted restore is unverified, and authenticated hosted staging OAuth/Realtime tests are outstanding. The verified plan is Free. Follow the linked recovery/staging runbook; no production or paid-resource action is authorized by these results.

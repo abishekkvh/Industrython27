@@ -27,6 +27,7 @@
 - Never print/commit credentials, OAuth secrets, tokens, database passwords, or private student records. Keep .env*, .vercel, and supabase/.temp private; .env.example is the tracked public template.
 - Frontend accepts VITE_SUPABASE_URL and a public anon/publishable key only; never expose service_role or privileged database access through VITE_*.
 - Preserve email-domain enforcement in both client and database, RLS isolation, explicit RPC access checks, safe search_path, and least-privilege grants.
+- Migration 009 explicitly whitelists RPC/table grants and hardens postgres defaults. Future app objects need explicit least-privilege grants; do not create them as supabase_admin. Sensitive RPCs must reject null identities independently of ACLs; use the private verified-caller guards and qualified references. Keep is_admin/is_registration_open available for legitimate public reference RLS.
 - Both profile completion signatures must share roster ownership checks (migration 007 makes the legacy signature delegate). Never describe syntax validation alone as proof of student identity.
 - My Team is the complete registration workspace; /register redirects there. Draft deletion uses cancelled status while preserving history, releasing members and notifying affected users. Do not delete registered teams directly.
 
