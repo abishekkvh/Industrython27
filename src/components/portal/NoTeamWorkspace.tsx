@@ -19,7 +19,7 @@ export function NoTeamWorkspace() {
     finally { inFlight.current = false; setBusy(false); }
   };
   return <section className="portal-card"><span className="status-badge badge-draft">No team yet</span>
-    <h1 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400 }}>Assemble your flight crew</h1>
+    <h1 style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, letterSpacing: '-0.025em' }}>Assemble your flight crew</h1>
     <p className="field-hint">Create a team or accept an invitation. You can complete every registration step here.</p>
     {!window.open && <p className="alert-banner alert-info">{window.reason}</p>}
     {error && <p className="alert-banner alert-error" role="alert">{error}</p>}

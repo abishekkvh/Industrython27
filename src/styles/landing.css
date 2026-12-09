@@ -422,11 +422,11 @@ body {
 
 .hero-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(3.3rem, 7.6vw, 5.75rem);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(2.65rem, 6.2vw, 4.65rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
   text-shadow: 0 8px 28px rgba(17, 48, 109, 0.22);
 }
 
@@ -800,10 +800,11 @@ body {
 
 .rewards-sky-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2rem, 3.6vw, 2.75rem);
-  line-height: 1.05;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 3.2vw, 2.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   color: #ffffff;
   text-shadow: 0 4px 20px rgba(17, 48, 109, 0.26);
 }
@@ -1177,11 +1178,11 @@ body {
 
 .section-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(2.15rem, 4.4vw, 3.2rem);
-  line-height: 1.04;
-  letter-spacing: -0.015em;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(1.95rem, 4vw, 2.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   color: var(--ink-primary);
 }
 
@@ -2416,10 +2417,11 @@ body {
 
 .eval-card-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
-  line-height: 1.08;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
 }
 
@@ -3122,10 +3124,11 @@ dialog::backdrop {
 
 .dialog-title {
   margin: 0.85rem 0 0.5rem;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 2rem;
-  line-height: 1.08;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.65rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
 }
 
 .dialog-desc {
@@ -3508,10 +3511,11 @@ dialog::backdrop {
     color: var(--accent-blue);
   }
   .mobile-timeline-date {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: 1.65rem;
-    line-height: 1.1;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 1.38rem;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
     color: var(--ink-primary);
   }
   .mobile-timeline-note {
