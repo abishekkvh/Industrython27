@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { EVENT_INFO } from '../../config/constants';
+import { useAuth } from '../../context/AuthContext';
 import { Navbar } from './Navbar';
 
 interface HeroSectionProps {
@@ -5,6 +8,12 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
+  const { user, profile, isAdmin } = useAuth();
+  const dashboardPath = isAdmin
+    ? '/admin'
+    : user && !profile
+      ? '/complete-profile'
+      : '/dashboard';
   return (
     <div className="hero-sky" id="top">
       <div className="sky-grain-overlay" aria-hidden="true" />
@@ -74,7 +83,16 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
             Build Industry 2030
           </h1>
           <p className="hero-subtitle">
-            <strong>MEPCO INDUSTRYTHON 2027</strong> &mdash; Industry Challenges. Innovative Minds. Impactful Solutions. Form an interdisciplinary team of 4&ndash;6 students and ship a working prototype in 24 hours.
+            <strong>MEPCO INDUSTRYTHON 2027</strong> &mdash;{' '}
+            <span className="hero-subtitle-desktop-extra">
+              Industry Challenges. Innovative Minds. Impactful Solutions. Form an interdisciplinary team of 4&ndash;6 students and ship a working prototype in 24 hours.
+            </span>
+            <span className="hero-subtitle-mobile-only">
+              Build a working prototype for real industrial challenges in 24 hours.
+            </span>
+          </p>
+          <p className="hero-mobile-meta">
+            {EVENT_INFO.eligibilityLabel} &bull; Teams of 4&ndash;6
           </p>
           <div className="hero-cta-row">
             <a href="#domains" className="cta-yellow">
@@ -86,6 +104,9 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
                 </svg>
               </span>
             </a>
+            <Link to={user ? dashboardPath : '/login'} className="mobile-hero-login-cta">
+              {user ? (isAdmin ? 'Admin Portal' : 'My Dashboard') : 'Student Login'}
+            </Link>
             <button type="button" className="cta-secondary" onClick={onOpenSchedule}>
               <span>24-Hour Event Flow</span>
             </button>

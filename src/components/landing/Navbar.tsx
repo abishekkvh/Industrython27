@@ -154,6 +154,23 @@ export function Navbar() {
                 </li>
               );
             })}
+            <li className="site-menu-mobile-auth">
+              <Link
+                to={user ? dashboardPath : '/login'}
+                className="nav-pill-link is-auth-link"
+                onClick={() => {
+                  if (!isWide) {
+                    try {
+                      (menuRef.current as unknown as { hidePopover?: () => void })?.hidePopover?.();
+                    } catch {
+                      // Ignore if popover API unavailable
+                    }
+                  }
+                }}
+              >
+                {user ? (isAdmin ? 'Admin Portal' : 'My Dashboard') : 'Student Login'}
+              </Link>
+            </li>
           </ul>
         </nav>
 

@@ -15,6 +15,7 @@ import { FlightPlan } from '../components/landing/FlightPlan';
 import { Footer } from '../components/landing/Footer';
 import { HeroSection } from '../components/landing/HeroSection';
 import { ChallengeDetailModal, ScheduleModal } from '../components/landing/LandingModals';
+import { MobileTimelineSection } from '../components/landing/MobileTimelineSection';
 
 export function LandingPage() {
   const { profile, team, refreshUserState } = useAuth();
@@ -99,6 +100,7 @@ export function LandingPage() {
       <HeroSection onOpenSchedule={() => setScheduleOpen(true)} />
 
       <main id="main-content">
+        <MobileTimelineSection onOpenSchedule={() => setScheduleOpen(true)} />
         <EventOverview />
         <FlightPlan />
 
