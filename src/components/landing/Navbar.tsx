@@ -27,6 +27,12 @@ export function Navbar() {
     let lastWidth = header.clientWidth;
 
     const syncNavbarLayout = () => {
+      if (header.clientWidth < 1040) {
+        setIsWide(false);
+        header.classList.remove('is-wide');
+        menu.setAttribute('popover', 'auto');
+        return;
+      }
       header.classList.add('is-wide');
       menu.removeAttribute('popover');
       const fitsInline = inner.scrollWidth <= inner.clientWidth + 2;
@@ -42,7 +48,7 @@ export function Navbar() {
     syncNavbarLayout();
     const ro = new ResizeObserver(() => {
       const currentWidth = header.clientWidth;
-      if (header.classList.contains('is-wide') || currentWidth > lastWidth) {
+      if (currentWidth !== lastWidth || header.classList.contains('is-wide')) {
         syncNavbarLayout();
       }
       lastWidth = currentWidth;
