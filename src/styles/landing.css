@@ -504,11 +504,11 @@ body {
   display: contents;
 }
 
-/* Floating Event Date Card (Left of Hero Center) */
+/* Floating Event Timeline Card (Left of Hero Center) */
 .hero-date-widget {
   position: absolute;
-  inset-block-start: 4.5rem;
-  inset-inline-start: 1rem;
+  inset-block-start: 3.75rem;
+  inset-inline-start: 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -516,8 +516,8 @@ body {
 }
 
 .date-glass-frame {
-  inline-size: 132px;
-  padding: 0.9rem 0.78rem 0.78rem;
+  inline-size: 196px;
+  padding: 0.65rem;
   border-radius: 22px;
   border: 2px solid rgba(255, 255, 255, 0.74);
   background: rgba(28, 78, 178, 0.2);
@@ -525,64 +525,122 @@ body {
   box-shadow: 0 18px 36px rgba(16, 44, 102, 0.22);
 }
 
-.mini-calendar {
-  position: relative;
+.hero-timeline-card {
   background: #ffffff;
-  border-radius: 15px;
-  text-align: center;
+  border-radius: 16px;
+  overflow: hidden;
   box-shadow: 0 10px 20px rgba(17, 47, 107, 0.2);
 }
 
-.cal-rings {
-  position: absolute;
-  inset-block-start: -6px;
-  inset-inline: 0;
+.hero-timeline-header {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 1.55rem;
-  pointer-events: none;
-}
-
-.cal-ring {
-  inline-size: 7px;
-  block-size: 13px;
-  border-radius: 99px;
-  background: #ffffff;
-  border: 1.5px solid rgba(20, 48, 108, 0.22);
-  box-shadow: 0 2px 4px rgba(17, 47, 107, 0.16);
-}
-
-.mini-cal-header {
+  gap: 0.35rem;
   background: linear-gradient(135deg, #fde272, #f6d04d);
   color: var(--ink-primary);
-  border-radius: 15px 15px 0 0;
-  padding: 0.36rem 0 0.24rem;
-  font-size: 0.72rem;
+  padding: 0.42rem 0.6rem;
+  font-size: 0.67rem;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
 }
 
-.mini-cal-body {
-  padding: 0.34rem 0 0.44rem;
+.hero-timeline-spark {
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.hero-timeline-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0.68rem 0.68rem 0.72rem 1.48rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hero-timeline-list::before {
+  content: "";
+  position: absolute;
+  inset-block: 1.05rem;
+  inset-inline-start: 0.86rem;
+  inline-size: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(53, 117, 227, 0.45) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.hero-timeline-step {
+  position: relative;
+}
+
+.timeline-node {
+  position: absolute;
+  inset-inline-start: -0.84rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--accent-blue);
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.hero-timeline-step.is-r2 .timeline-node {
+  border-color: #6366f1;
+}
+
+.hero-timeline-step.is-r3 .timeline-node {
+  border-color: #d97706;
+  background: var(--accent-gold);
+}
+
+.timeline-step-pill {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.08rem;
+  padding: 0.32rem 0.52rem;
+  border-radius: 10px;
+  background: #f3f7ff;
+  border: 1px solid rgba(53, 117, 227, 0.14);
+  text-align: left;
 }
 
-.mini-cal-day {
-  font-size: 2.05rem;
+.hero-timeline-step.is-r2 .timeline-step-pill {
+  background: #f5f3ff;
+  border-color: rgba(99, 102, 241, 0.16);
+}
+
+.hero-timeline-step.is-r3 .timeline-step-pill {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: rgba(217, 119, 6, 0.24);
+}
+
+.timeline-round-tag {
+  font-size: 0.61rem;
   font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.03em;
-  color: var(--ink-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-blue);
+  line-height: 1.1;
 }
 
-.mini-cal-year {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--accent-blue);
+.hero-timeline-step.is-r2 .timeline-round-tag {
+  color: #4f46e5;
+}
+
+.hero-timeline-step.is-r3 .timeline-round-tag {
+  color: #b45309;
+}
+
+.timeline-round-date {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .date-caption {
@@ -3293,11 +3351,11 @@ dialog::backdrop {
   .hero-cta-row { gap: .65rem; }
   .hero-cta-row > .cta-yellow { flex: 1 1 100%; max-inline-size: 350px; justify-content: space-between; font-size: .92rem; }
   .hero-cta-row > .cta-secondary { min-block-size: 44px; padding: .55rem .85rem; font-size: .78rem; }
-  .hero-widgets-pair { flex-wrap: nowrap; gap: clamp(.7rem, 5vw, 1.8rem); margin-block-start: 1.4rem; }
+  .hero-widgets-pair { flex-wrap: wrap; justify-content: center; gap: clamp(.7rem, 4vw, 1.4rem); margin-block-start: 1.4rem; }
   .hero-date-widget, .hero-mentor-widget { min-inline-size: 0; }
-  .date-glass-frame { inline-size: clamp(106px, 30vw, 132px); padding: .75rem .6rem .6rem; }
+  .date-glass-frame { inline-size: clamp(164px, 48vw, 196px); padding: .55rem; }
   .mentor-device-frame { inline-size: clamp(116px, 33vw, 145px); }
-  .mini-cal-day { font-size: 2.4rem; }
+  .timeline-round-date { font-size: .74rem; }
   .date-caption, .mentor-caption { font-size: .73rem; line-height: 1.4; }
   .hero-lower-grid { margin-block-start: 1.2rem; gap: 1rem; }
   .hero-tagline p { font-size: 1rem; line-height: 1.5; }

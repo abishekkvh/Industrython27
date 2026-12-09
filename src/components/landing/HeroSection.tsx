@@ -96,21 +96,39 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
         </div>
 
         <div className="hero-widgets-pair">
-          <aside className="hero-date-widget" aria-label="Event Date: February 20, 2027">
-            <div className="date-glass-frame">
-              <div className="mini-calendar">
-                <div className="cal-rings" aria-hidden="true">
-                  <span className="cal-ring" />
-                  <span className="cal-ring" />
+          <aside className="hero-date-widget" aria-label="Event Timeline: Round 1 on 31-12-26, Round 2 on 26-1-27, Round 3 on 25 and 26-2-2027">
+            <div className="date-glass-frame timeline-glass-frame">
+              <div className="hero-timeline-card">
+                <div className="hero-timeline-header">
+                  <span className="hero-timeline-spark" aria-hidden="true">✦</span>
+                  <span>EVENT TIMELINE</span>
                 </div>
-                <div className="mini-cal-header">FEB</div>
-                <div className="mini-cal-body">
-                  <strong className="mini-cal-day">20</strong>
-                  <span className="mini-cal-year">2027</span>
-                </div>
+                <ol className="hero-timeline-list">
+                  <li className="hero-timeline-step is-r1">
+                    <span className="timeline-node" aria-hidden="true" />
+                    <div className="timeline-step-pill">
+                      <span className="timeline-round-tag">Round 1</span>
+                      <strong className="timeline-round-date">31-12-26</strong>
+                    </div>
+                  </li>
+                  <li className="hero-timeline-step is-r2">
+                    <span className="timeline-node" aria-hidden="true" />
+                    <div className="timeline-step-pill">
+                      <span className="timeline-round-tag">Round 2</span>
+                      <strong className="timeline-round-date">26-1-27</strong>
+                    </div>
+                  </li>
+                  <li className="hero-timeline-step is-r3">
+                    <span className="timeline-node" aria-hidden="true" />
+                    <div className="timeline-step-pill">
+                      <span className="timeline-round-tag">Round 3</span>
+                      <strong className="timeline-round-date">25 &amp; 26-2-2027</strong>
+                    </div>
+                  </li>
+                </ol>
               </div>
             </div>
-            <p className="date-caption">Save the date!</p>
+            <p className="date-caption">3 Rounds &bull; Save the dates!</p>
           </aside>
 
           <aside className="hero-mentor-widget" aria-label="Hackathon Quick Highlights">
