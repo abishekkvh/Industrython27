@@ -70,7 +70,20 @@ export async function fetchOfficialResources(): Promise<OfficialResource[]> {
     .eq('is_active', true)
     .order('id');
   if (error) throw error;
-  return (data as OfficialResource[]) ?? [];
+  return ((data as OfficialResource[]) ?? []).map((row) => {
+    const fallback = DEFAULT_RESOURCES.find((d) => d.resource_key === row.resource_key);
+    if (!row.public_url && fallback) {
+      return {
+        ...row,
+        format_label: fallback.format_label,
+        title: fallback.title,
+        description: fallback.description,
+        public_url: fallback.public_url,
+        filename: fallback.filename,
+      };
+    }
+    return row;
+  });
 }
 
 export async function signInWithGoogle(): Promise<void> {

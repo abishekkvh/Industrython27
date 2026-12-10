@@ -35,13 +35,20 @@ describe('Landing Page Visual & Functional Parity', () => {
     expect(screen.getByText(/Reducing Water Loss and Improving Water-Use Visibility/i)).toBeInTheDocument();
   });
 
-  it('has evaluation criteria weights totaling 100% and renders Starter Kit Coming Soon state', async () => {
+  it('has evaluation criteria weights totaling 100% and renders Starter Kit download links', async () => {
     await act(async () => { renderLanding(); });
 
     const totalWeight = EVAL_CRITERIA.reduce((sum, item) => sum + item.weight, 0);
     expect(totalWeight).toBe(100);
     expect(screen.getByText(/Your Road to 100/i)).toBeInTheDocument();
     expect(screen.getByText(/Your Presentation Starter Kit/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Coming Soon/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('link', { name: /Download DOCX/i })).toHaveAttribute(
+      'href',
+      '/resources/Industrython_2027_Idea_Submission_Template.docx'
+    );
+    expect(screen.getByRole('link', { name: /Download PPT/i })).toHaveAttribute(
+      'href',
+      '/resources/PPT.pptx'
+    );
   });
 });
