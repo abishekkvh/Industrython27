@@ -427,7 +427,7 @@ export const DEFAULT_RESOURCES: OfficialResource[] = [
     id: 'guidelines-pdf',
     resource_key: 'guidelines_pdf',
     format_label: 'DOCX',
-    title: 'Idea Submission Template & Reference Format',
+    title: 'Idea Submission Template',
     description: 'Official editable template for problem framing, architecture, testing evidence & AI disclosures.',
     storage_path: null,
     public_url:
