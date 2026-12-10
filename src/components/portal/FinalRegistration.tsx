@@ -30,20 +30,25 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
   };
   if (team.status === 'registered') return <section className="portal-card dash-col-5 registration-confirmed" role="status">
     <span className="status-badge badge-registered">Registration confirmed · Locked</span>
-    <h2>Your crew is cleared for takeoff</h2><strong className="mission-code-badge">{team.team_code}</strong>
+    <h2>Registration Confirmed</h2><strong className="mission-code-badge">{team.team_code}</strong>
     <p>Registered {formatISTDateTime(team.registered_at)} IST</p>
     <p className="field-hint">Changes require admin approval. Use the request form below.</p>
     <button className="cta-yellow" onClick={() => downloadRegistrationConfirmation(team, members, problem)}>Download confirmation</button>
   </section>;
   return <section className="portal-card dash-col-5" id="registration">
-    <div className="portal-card-head"><h2>Ready for takeoff?</h2></div>
+    <div className="portal-card-head">
+      <h2>Finalize Registration</h2>
+      <span className={`status-badge ${ready ? 'badge-registered' : 'badge-draft'}`}>
+        {ready ? 'Ready' : 'In Progress'}
+      </span>
+    </div>
     <div className="readiness-list">{checks.map(c => <div className="readiness-row" key={c.label}>
       <span>{c.label}</span><span className={`status-badge ${c.ready ? 'badge-registered' : 'badge-draft'}`}>{c.ready ? 'Ready' : 'Pending'}</span>
     </div>)}</div>
     {!ready && <ul className="readiness-reasons">{checks.filter(c => !c.ready).map(c => <li key={c.label}>{c.reason}</li>)}</ul>}
     <p className="field-hint">Review your crew and accept the declaration before locking your entry.</p>
     <button className="cta-yellow btn-full" disabled={!ready} onClick={() => { setReview(true); setAccepted(false); setCancelInvites(false); setError(null); }}>Finalize Registration</button>
-    {review && <WorkspaceDialog title="Review your flight manifest" busy={busy} onClose={() => setReview(false)}>
+    {review && <WorkspaceDialog title="Confirm Final Registration" busy={busy} onClose={() => setReview(false)}>
       <h3>{team.team_name} <span className="mission-code-badge">{team.team_code}</span></h3>
       <ul className="review-crew">{members.map(m => <li key={m.student_id}><strong>{m.full_name}</strong> · {m.roll_number}<br />{m.department_code} · Year {m.year_of_study} · {m.role}</li>)}</ul>
       <p><strong>Challenge #{problem?.id}</strong> · {problem?.title}</p>
