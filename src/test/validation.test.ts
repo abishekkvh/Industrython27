@@ -93,7 +93,7 @@ describe('Roll Number & Year Derivation', () => {
       isRegistrationWindowOpen({
         id: 1,
         event_name: 'MEPCO INDUSTRYTHON 2027',
-        event_date: '2027-02-20',
+        event_date: '2027-02-25',
         registration_enabled: false,
         registration_opens_at: null,
         registration_closes_at: null,

@@ -4,8 +4,8 @@ export const EVENT_INFO = {
   title: 'MEPCO INDUSTRYTHON 2027',
   theme: 'Engineering Solutions for Industry 2030',
   institution: 'Mepco Schlenk Engineering College (Autonomous), Sivakasi',
-  eventDateLabel: 'February 20, 2027',
-  eventDateShort: 'FEB 20, 2027',
+  eventDateLabel: 'February 25–26, 2027',
+  eventDateShort: 'FEB 25–26, 2027',
   eligibilityLabel: '2nd & 3rd Year Students Only',
   timezone: 'Asia/Kolkata',
 } as const;
