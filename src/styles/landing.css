@@ -164,15 +164,21 @@ body {
 .brand-icon {
   display: inline-grid;
   place-items: center;
-  inline-size: 38px;
-  block-size: 38px;
-  color: #ffffff;
-  filter: drop-shadow(0 4px 10px rgba(17, 47, 107, 0.22));
+  inline-size: 40px;
+  block-size: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 2px;
+  box-shadow: 0 4px 12px rgba(17, 47, 107, 0.22);
 }
 
-.brand-icon svg {
+.brand-icon svg,
+.brand-icon .brand-logo-img {
   inline-size: 100%;
   block-size: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-text {

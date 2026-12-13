@@ -184,9 +184,16 @@
   text-decoration: none;
 }
 
-.auth-brand-lg .brand-icon svg {
-  inline-size: 32px;
-  block-size: 32px;
+.auth-brand-lg .brand-icon {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.auth-brand-lg .brand-icon svg,
+.auth-brand-lg .brand-icon .brand-logo-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 
 .auth-brand-lg .brand-name {
@@ -1293,10 +1300,16 @@
   text-decoration: none;
 }
 
-.portal-brand-wordmark .brand-icon svg {
-  inline-size: 26px;
-  block-size: 26px;
-  color: #ffffff;
+.portal-brand-wordmark .brand-icon {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.portal-brand-wordmark .brand-icon svg,
+.portal-brand-wordmark .brand-icon .brand-logo-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
 }
 
 .portal-brand-name {
@@ -1896,8 +1909,8 @@ body:has(dialog[open]) { overflow-y: hidden; }
   .portal-brand-wordmark { min-inline-size: 0; gap: .35rem; }
   .portal-brand-name { font-size: clamp(.95rem, 3.9vw, 1.25rem); }
   .portal-brand-year { font-size: clamp(1.2rem, 4vw, 1.42rem); }
-  .portal-brand-wordmark .brand-icon { inline-size: 24px; block-size: 24px; }
-  .portal-brand-wordmark .brand-icon svg { inline-size: 24px; block-size: 24px; }
+  .portal-brand-wordmark .brand-icon { inline-size: 28px; block-size: 28px; }
+  .portal-brand-wordmark .brand-icon svg, .portal-brand-wordmark .brand-icon .brand-logo-img { inline-size: 100%; block-size: 100%; object-fit: contain; }
   .portal-user-bar { gap: .5rem; flex-shrink: 0; }
   .notif-bell-btn { inline-size: 44px; block-size: 44px; }
   .portal-mobile-sheet { inline-size: min(440px, calc(100dvw - 1.5rem)); }
