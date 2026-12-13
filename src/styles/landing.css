@@ -723,26 +723,22 @@ body {
 .mentor-controls {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: center;
 }
 
-.ctrl-dot {
-  inline-size: 26px;
-  block-size: 26px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-
-.ctrl-dot-main {
-  inline-size: 32px;
-  block-size: 32px;
+.ctrl-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
   background: #ffffff;
   color: var(--ink-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(17, 47, 107, 0.14);
 }
 
 .mentor-caption {

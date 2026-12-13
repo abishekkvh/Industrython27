@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
+import { downloadExcel } from '../lib/excel';
 import {
   downloadCsv,
   formatISTDateTime,
@@ -187,37 +188,72 @@ export function AdminPage() {
     }
   };
 
+  const getTeamExportRows = () =>
+    snapshot
+      ? snapshot.teams.map((t) => [
+          t.team_code,
+          t.team_name,
+          t.status,
+          t.member_count,
+          t.selected_ps_id ?? '',
+          formatISTDateTime(t.registered_at),
+        ])
+      : [];
+
+  const teamExportHeaders = [
+    'Team Code',
+    'Team Name',
+    'Status',
+    'Members',
+    'PS ID',
+    'Registered At (IST)',
+  ];
+
+  const getStudentExportRows = () =>
+    snapshot
+      ? snapshot.students.map((s) => [
+          s.roll_number ?? '',
+          s.full_name,
+          s.email,
+          s.department_code ?? '',
+          s.section_code ?? '',
+          s.year_of_study ?? '',
+          s.is_suspended ? 'YES' : 'NO',
+        ])
+      : [];
+
+  const studentExportHeaders = [
+    'Roll Number',
+    'Full Name',
+    'Email',
+    'Department',
+    'Section',
+    'Year',
+    'Suspended',
+  ];
+
   const exportTeamsCsv = () => {
     if (!snapshot) return;
-    downloadCsv(
-      'mepco-techsprint-teams.csv',
-      ['Team Code', 'Team Name', 'Status', 'Members', 'PS ID', 'Registered At (IST)'],
-      snapshot.teams.map((t) => [
-        t.team_code,
-        t.team_name,
-        t.status,
-        t.member_count,
-        t.selected_ps_id ?? '',
-        formatISTDateTime(t.registered_at),
-      ])
-    );
+    downloadCsv('mepco-techsprint-teams.csv', teamExportHeaders, getTeamExportRows());
+  };
+
+  const exportTeamsExcel = () => {
+    if (!snapshot) return;
+    downloadExcel('mepco-techsprint-teams.xlsx', [
+      { name: 'Teams', headers: teamExportHeaders, rows: getTeamExportRows() },
+    ]);
   };
 
   const exportStudentsCsv = () => {
     if (!snapshot) return;
-    downloadCsv(
-      'mepco-techsprint-students.csv',
-      ['Roll Number', 'Full Name', 'Email', 'Department', 'Section', 'Year', 'Suspended'],
-      snapshot.students.map((s) => [
-        s.roll_number ?? '',
-        s.full_name,
-        s.email,
-        s.department_code ?? '',
-        s.section_code ?? '',
-        s.year_of_study ?? '',
-        s.is_suspended ? 'YES' : 'NO',
-      ])
-    );
+    downloadCsv('mepco-techsprint-students.csv', studentExportHeaders, getStudentExportRows());
+  };
+
+  const exportStudentsExcel = () => {
+    if (!snapshot) return;
+    downloadExcel('mepco-techsprint-students.xlsx', [
+      { name: 'Students', headers: studentExportHeaders, rows: getStudentExportRows() },
+    ]);
   };
 
   if (!snapshot) return <PortalLayout><section className="portal-card">
@@ -258,8 +294,14 @@ export function AdminPage() {
           <button type="button" className="btn-soft" onClick={exportTeamsCsv}>
             Export Teams CSV
           </button>
+          <button type="button" className="btn-soft" onClick={exportTeamsExcel}>
+            Export Teams Excel
+          </button>
           <button type="button" className="btn-soft" onClick={exportStudentsCsv}>
             Export Students CSV
+          </button>
+          <button type="button" className="btn-soft" onClick={exportStudentsExcel}>
+            Export Students Excel
           </button>
         </div>
       </section>

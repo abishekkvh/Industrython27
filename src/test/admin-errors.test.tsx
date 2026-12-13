@@ -13,4 +13,6 @@ it('replaces false empty admin state with an error and retry',async()=>{
   expect(screen.queryByText('Total Teams')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Retry loading'}));
   expect(await screen.findByText('Total Teams')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Export Teams Excel'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Export Students Excel'})).toBeInTheDocument();
 });
