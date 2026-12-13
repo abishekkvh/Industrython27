@@ -42,7 +42,7 @@ export function ProtectedStudentRoute() {
           <h2 style={{ marginTop: '0.8rem' }}>Access Restricted</h2>
           <p className="field-hint" style={{ fontSize: '0.92rem', marginTop: '0.5rem' }}>
             Your hackathon portal account has been suspended by an administrator. Please contact the
-            MEPCO INDUSTRYTHON 2027 organizing committee for assistance.
+            Mepco TechSprint organizing committee for assistance.
           </p>
           <div style={{ marginTop: '1.25rem' }}>
             <button type="button" className="btn-soft" onClick={() => void logout()}>
@@ -89,7 +89,7 @@ export function ProtectedAdminRoute() {
           <span className="status-badge badge-rejected">Unauthorized</span>
           <h2 style={{ marginTop: '0.8rem' }}>Admin Access Required</h2>
           <p className="field-hint" style={{ fontSize: '0.92rem', marginTop: '0.5rem' }}>
-            Only authorized MEPCO INDUSTRYTHON 2027 coordinators with an active admin role can access this console.
+            Only authorized Mepco TechSprint coordinators with an active admin role can access this console.
           </p>
           <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem' }}>
             <Link to="/dashboard" className="btn-primary-blue">

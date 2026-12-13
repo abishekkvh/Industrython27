@@ -2,7 +2,7 @@ import { isRegistrationWindowOpen } from './format';
 import { deriveYearFromRoll, isAllowedMepcoEmail } from './validation';
 import type { EventSettings, ProblemStatement, Team, TeamMemberView } from '../types/database';
 
-export const REGISTRATION_DECLARATION = 'We confirm that all team members are bonafide 2nd or 3rd year students of Mepco Schlenk Engineering College, each student belongs to only this team, and our submission will adhere to all MEPCO INDUSTRYTHON 2027 originality, safety, and AI disclosure guidelines.';
+export const REGISTRATION_DECLARATION = 'We confirm that all team members are bonafide 2nd or 3rd year students of Mepco Schlenk Engineering College, each student belongs to only this team, and our submission will adhere to all Mepco TechSprint originality, safety, and AI disclosure guidelines.';
 
 export function registrationReadiness(team: Team, members: TeamMemberView[], problem: ProblemStatement | null,
   settings: EventSettings | null, userId?: string) {

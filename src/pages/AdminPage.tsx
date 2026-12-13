@@ -138,8 +138,8 @@ export function AdminPage() {
     setInfoMsg(null);
     const filename =
       key === 'guidelines_pdf'
-        ? 'MEPCO-INDUSTRYTHON-2027-Submission-Guidelines.pdf'
-        : 'MEPCO-INDUSTRYTHON-2027-Presentation-Template.pptx';
+        ? 'Mepco-TechSprint-Submission-Guidelines.pdf'
+        : 'Mepco-TechSprint-Presentation-Template.pptx';
     try {
       await adminUpdateResourceUrl(key, url.trim(), filename);
       await loadSnapshot();
@@ -190,7 +190,7 @@ export function AdminPage() {
   const exportTeamsCsv = () => {
     if (!snapshot) return;
     downloadCsv(
-      'industrython-2027-teams.csv',
+      'mepco-techsprint-teams.csv',
       ['Team Code', 'Team Name', 'Status', 'Members', 'PS ID', 'Registered At (IST)'],
       snapshot.teams.map((t) => [
         t.team_code,
@@ -206,7 +206,7 @@ export function AdminPage() {
   const exportStudentsCsv = () => {
     if (!snapshot) return;
     downloadCsv(
-      'industrython-2027-students.csv',
+      'mepco-techsprint-students.csv',
       ['Roll Number', 'Full Name', 'Email', 'Department', 'Section', 'Year', 'Suspended'],
       snapshot.students.map((s) => [
         s.roll_number ?? '',
@@ -250,7 +250,7 @@ export function AdminPage() {
           <span className="status-badge" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff' }}>
             Coordinator Console
           </span>
-          <h1>MEPCO INDUSTRYTHON 2027 Admin</h1>
+          <h1>Mepco TechSprint Admin</h1>
           <p>Manage registration windows, problem statements, teams, students, and audit logs.</p>
         </div>
 

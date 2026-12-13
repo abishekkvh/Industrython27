@@ -89,7 +89,7 @@ export function Navbar() {
   return (
     <header ref={headerRef} className={`site-header${isWide ? ' is-wide' : ''}`} id="site-header">
       <div ref={innerRef} className="header-inner">
-        <a className="brand-mark" href="#top" aria-label="MEPCO Industrython 2027 Home">
+        <a className="brand-mark" href="#top" aria-label="Mepco TechSprint Home">
           <span className="brand-icon" aria-hidden="true">
             <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
@@ -100,8 +100,8 @@ export function Navbar() {
             </svg>
           </span>
           <span className="brand-text">
-            <strong>industrython</strong>
-            <span className="brand-year">'27</span>
+            <strong>Mepco</strong>
+            <span className="brand-year">TechSprint</span>
           </span>
         </a>
 

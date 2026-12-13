@@ -1,7 +1,7 @@
 import type { AcademicDepartment, AcademicSection } from '../types/database';
 
 export const EVENT_INFO = {
-  title: 'MEPCO INDUSTRYTHON 2027',
+  title: 'Mepco TechSprint',
   theme: 'Engineering Solutions for Industry 2030',
   institution: 'Mepco Schlenk Engineering College (Autonomous), Sivakasi',
   eventDateLabel: 'February 25–26, 2027',

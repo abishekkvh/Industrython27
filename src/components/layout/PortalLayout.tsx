@@ -46,7 +46,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     <div className="portal-page">
       <header className="portal-topbar">
         <div className="portal-topbar-inner">
-          <Link to="/" className="portal-brand-wordmark" aria-label="MEPCO INDUSTRYTHON 2027 Home">
+          <Link to="/" className="portal-brand-wordmark" aria-label="Mepco TechSprint Home">
             <span className="brand-icon" aria-hidden="true">
               <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path
@@ -56,8 +56,8 @@ export function PortalLayout({ children }: PortalLayoutProps) {
               </svg>
             </span>
             <span>
-              <span className="portal-brand-name">industrython</span>
-              <span className="portal-brand-year">&rsquo;27</span>
+              <span className="portal-brand-name">Mepco</span>
+              <span className="portal-brand-year">TechSprint</span>
             </span>
           </Link>
 

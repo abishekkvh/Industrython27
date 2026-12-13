@@ -8,7 +8,7 @@ export function EventOverview() {
             Everything you need for the 24-hour sprint
           </h2>
           <p className="section-lead">
-            MEPCO INDUSTRYTHON 2027 brings together cross-departmental student teams, industry mentors, and
+            Mepco TechSprint brings together cross-departmental student teams, industry mentors, and
             academic faculty to engineer practical solutions for Industry 2030.
           </p>
         </div>

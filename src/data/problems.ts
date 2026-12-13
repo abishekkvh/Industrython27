@@ -445,7 +445,7 @@ export const DEFAULT_RESOURCES: OfficialResource[] = [
     description: 'Jury-ready slide deck layout for your 24-hour prototype pitch and demo walkthrough.',
     storage_path: null,
     public_url: (import.meta.env?.VITE_TEMPLATE_PPTX_URL as string) || '/resources/PPT.pptx',
-    filename: 'MEPCO-INDUSTRYTHON-2027-Presentation-Template.pptx',
+    filename: 'Mepco-TechSprint-Presentation-Template.pptx',
     is_active: true,
     updated_at: '',
   },

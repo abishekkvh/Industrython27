@@ -83,7 +83,7 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
             Build Industry 2030
           </h1>
           <p className="hero-subtitle">
-            <strong>MEPCO INDUSTRYTHON 2027</strong> &mdash;{' '}
+            <strong>Mepco TechSprint</strong> &mdash;{' '}
             <span className="hero-subtitle-desktop-extra">
               Industry Challenges. Innovative Minds. Impactful Solutions. Form an interdisciplinary team of 4&ndash;6 students and ship a working prototype in 24 hours.
             </span>

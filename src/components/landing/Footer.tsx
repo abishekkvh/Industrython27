@@ -12,7 +12,7 @@ export function Footer() {
             </svg>
           </span>
           <div>
-            <strong>MEPCO INDUSTRYTHON 2027</strong>
+            <strong>Mepco TechSprint</strong>
             <p>Mepco Schlenk Engineering College (Autonomous), Sivakasi &bull; Engineering Solutions for Industry 2030</p>
           </div>
         </div>

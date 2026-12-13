@@ -82,7 +82,7 @@ export function LoginPage() {
       </div>
 
       <header className="auth-sky-topbar">
-        <Link to="/" className="auth-brand-lg" aria-label="Back to MEPCO INDUSTRYTHON 2027 Home">
+        <Link to="/" className="auth-brand-lg" aria-label="Back to Mepco TechSprint Home">
           <span className="brand-icon" aria-hidden="true">
             <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path
@@ -92,8 +92,8 @@ export function LoginPage() {
             </svg>
           </span>
           <span>
-            <span className="brand-name">industrython</span>
-            <span className="brand-year">&rsquo;27</span>
+            <span className="brand-name">Mepco</span>
+            <span className="brand-year">TechSprint</span>
           </span>
         </Link>
 

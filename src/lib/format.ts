@@ -161,7 +161,7 @@ export function downloadRegistrationConfirmation(
 ): void {
   const lines = [
     '============================================================',
-    '           MEPCO INDUSTRYTHON 2027 - REGISTRATION           ',
+    '              Mepco TechSprint - REGISTRATION               ',
     '     Mepco Schlenk Engineering College (Autonomous)         ',
     '============================================================',
     '',

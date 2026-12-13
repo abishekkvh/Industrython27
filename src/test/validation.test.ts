@@ -92,7 +92,7 @@ describe('Roll Number & Year Derivation', () => {
     expect(
       isRegistrationWindowOpen({
         id: 1,
-        event_name: 'MEPCO INDUSTRYTHON 2027',
+        event_name: 'Mepco TechSprint',
         event_date: '2027-02-25',
         registration_enabled: false,
         registration_opens_at: null,
