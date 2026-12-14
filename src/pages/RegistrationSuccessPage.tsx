@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice';
 import { EVENT_INFO } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS } from '../data/problems';
@@ -9,7 +10,7 @@ import { fetchProblemStatements } from '../services/api';
 import type { ProblemStatement } from '../types/database';
 
 export function RegistrationSuccessPage() {
-  const { team, members } = useAuth();
+  const { team, members, profile } = useAuth();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
 
@@ -91,9 +92,14 @@ export function RegistrationSuccessPage() {
           </div>
         </div>
 
-        <p className="alert-banner alert-info" style={{ marginTop: '1rem' }}>
-          <strong>Submission Note:</strong> PPT and PDF files are not collected on this portal &mdash; these documents will be collected separately through a G-Form.
-        </p>
+        <div style={{ marginTop: '1rem' }}>
+          <SubmissionFormNotice
+            team={team}
+            members={members}
+            profile={profile}
+            problem={selectedProblem}
+          />
+        </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.75rem' }}>
           <button

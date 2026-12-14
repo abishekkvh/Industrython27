@@ -4,6 +4,7 @@ import { formatISTDateTime, getErrorMessage, downloadRegistrationConfirmation } 
 import { REGISTRATION_DECLARATION, registrationReadiness } from '../../lib/team';
 import { submitFinalRegistration } from '../../services/api';
 import type { ProblemStatement } from '../../types/database';
+import { SubmissionFormNotice } from './SubmissionFormNotice';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
 export function FinalRegistration({ problem }: { problem: ProblemStatement | null }) {
@@ -33,7 +34,7 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
     <h2>Registration Confirmed</h2><strong className="mission-code-badge">{team.team_code}</strong>
     <p>Registered {formatISTDateTime(team.registered_at)} IST</p>
     <p className="field-hint">Changes require admin approval. Use the request form below.</p>
-    <p className="alert-banner alert-info">PPT and PDF files are not collected here &mdash; these documents will be collected separately through a G-Form.</p>
+    <SubmissionFormNotice team={team} members={members} profile={profile} problem={problem} />
     <button className="cta-yellow" onClick={() => downloadRegistrationConfirmation(team, members, problem)}>Download confirmation</button>
   </section>;
   return <section className="portal-card dash-col-5" id="registration">
@@ -47,7 +48,7 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
       <span>{c.label}</span><span className={`status-badge ${c.ready ? 'badge-registered' : 'badge-draft'}`}>{c.ready ? 'Ready' : 'Pending'}</span>
     </div>)}</div>
     {!ready && <ul className="readiness-reasons">{checks.filter(c => !c.ready).map(c => <li key={c.label}>{c.reason}</li>)}</ul>}
-    <p className="alert-banner alert-info">PPT and PDF files are not collected here &mdash; these documents will be collected separately through a G-Form.</p>
+    <SubmissionFormNotice team={team} members={members} profile={profile} problem={problem} compact />
     <p className="field-hint">Review your crew and accept the declaration before locking your entry.</p>
     <button className="cta-yellow btn-full" disabled={!ready} onClick={() => { setReview(true); setAccepted(false); setCancelInvites(false); setError(null); }}>Finalize Registration</button>
     {review && <WorkspaceDialog title="Confirm Final Registration" busy={busy} onClose={() => setReview(false)}>

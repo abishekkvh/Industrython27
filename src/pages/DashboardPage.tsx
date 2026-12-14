@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { MissionJourney } from '../components/portal/MissionJourney';
+import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
@@ -345,9 +346,13 @@ export function DashboardPage() {
                   </div>
                 ))}
               </div>
-              <p className="alert-banner alert-info" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
-                <strong>Note:</strong> PPT and PDF files are not collected on this portal. These documents will be collected separately through a G-Form.
-              </p>
+              <SubmissionFormNotice
+                team={team}
+                members={members}
+                profile={profile}
+                problem={selectedProblem}
+                compact
+              />
             </div>
 
             {changeRequests.length > 0 && (

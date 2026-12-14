@@ -469,6 +469,27 @@
   color: #1e3a8a;
 }
 
+.gform-notice-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.gform-notice-copy {
+  margin: 0 !important;
+}
+
+.gform-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.gform-notice-box.is-compact,
+.gform-notice-compact {
+  margin-block: 0.85rem 0;
+}
+
 .alert-warning {
   background: #fff9e3;
   border: 1px solid rgba(217, 119, 6, 0.28);
