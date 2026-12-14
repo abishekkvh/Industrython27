@@ -88,10 +88,13 @@ describe('unified team workspace', () => {
       if(descriptor) Object.defineProperty(HTMLElement.prototype,'scrollIntoView',descriptor);else Reflect.deleteProperty(HTMLElement.prototype,'scrollIntoView');
     }
   });
-  it('renders final registration in My Team with no separate register link', () => {
+  it('renders final registration in My Team with no separate register link or removed history/change cards', () => {
     render(<MemoryRouter><TeamPage /></MemoryRouter>);
     expect(screen.getByRole('button',{name:'Finalize Registration'})).toBeEnabled();
     expect(document.querySelector('a[href="/register"]')).toBeNull();
     expect(screen.getByRole('button',{name:'Team settings'})).toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:/Invitation history/i})).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:/Crew Activity/i})).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading',{name:/Request a registration change/i})).not.toBeInTheDocument();
   });
 });

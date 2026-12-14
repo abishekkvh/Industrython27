@@ -1,9 +1,8 @@
 import { useLocation } from 'react-router-dom';
 import { NoTeamWorkspace } from '../components/portal/NoTeamWorkspace';
-import { ChangeRequestForm } from '../components/portal/ChangeRequestForm';
 import { FinalRegistration } from '../components/portal/FinalRegistration';
 import { TeamSettings } from '../components/portal/TeamSettings';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChallengeDetailModal } from '../components/landing/LandingModals';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { ChallengePickerModal } from '../components/portal/ChallengePickerModal';
@@ -12,26 +11,17 @@ import { MissionJourney } from '../components/portal/MissionJourney';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DOMAIN_THEME_MAP } from '../data/problems';
-import { formatRelativeTime, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
+import { getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
-  cancelTeamInvitation,
   fetchProblemStatements,
   selectTeamProblemStatement,
 } from '../services/api';
 import type { ProblemStatement } from '../types/database';
 
-interface ActivityEvent {
-  id: string;
-  icon: string;
-  title: string;
-  detail: string;
-  timestamp: string;
-}
-
 export function TeamPage() {
   const { hash } = useLocation();
-  const { profile, eventSettings, team, members, teamInvitations, changeRequests, refreshUserState } =
+  const { profile, eventSettings, team, members, refreshUserState } =
     useAuth();
 
   const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
@@ -39,7 +29,6 @@ export function TeamPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
   const [selectingPsId, setSelectingPsId] = useState<number | null>(null);
-  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -63,75 +52,6 @@ export function TeamPage() {
     return () => cancelAnimationFrame(frame);
   }, [hash, activeTeamId]);
 
-  const activityFeed = useMemo<ActivityEvent[]>(() => {
-    if (!team) return [];
-    const events: ActivityEvent[] = [
-      {
-        id: `team-created-${team.id}`,
-        icon: '🚀',
-        title: 'Team Created',
-        detail: `${team.team_name} (${team.team_code}) launched`,
-        timestamp: team.created_at,
-      },
-    ];
-
-    members.forEach((m) => {
-      if (m.role !== 'leader') {
-        events.push({
-          id: `member-joined-${m.id}`,
-          icon: '🤝',
-          title: 'Member Joined',
-          detail: `${m.full_name} (${m.roll_number}) joined the crew`,
-          timestamp: m.joined_at,
-        });
-      }
-    });
-
-    teamInvitations.forEach((inv) => {
-      const targetLabel = inv.invited_student_name
-        ? `${inv.invited_student_name} (${inv.invited_roll_number})`
-        : inv.invited_roll_number;
-      events.push({
-        id: `inv-sent-${inv.id}`,
-        icon: '✉️',
-        title: 'Invitation Sent',
-        detail: `Invited ${targetLabel}`,
-        timestamp: inv.created_at,
-      });
-      if (inv.responded_at && inv.status !== 'pending') {
-        events.push({
-          id: `inv-resp-${inv.id}`,
-          icon: inv.status === 'accepted' ? '✓' : inv.status === 'rejected' ? '✕' : '⊘',
-          title: `Invitation ${inv.status}`,
-          detail: `${targetLabel} — ${inv.status}`,
-          timestamp: inv.responded_at,
-        });
-      }
-    });
-
-    if (team.registered_at) {
-      events.push({
-        id: `team-reg-${team.id}`,
-        icon: '🎉',
-        title: 'Registration Confirmed',
-        detail: `${team.team_code} locked for ${EVENT_INFO.eventDateShort}`,
-        timestamp: team.registered_at,
-      });
-    }
-
-    changeRequests.forEach((req) => {
-      events.push({
-        id: `cr-${req.id}`,
-        icon: '📝',
-        title: `Change Request (${req.status})`,
-        detail: req.reason,
-        timestamp: req.reviewed_at || req.created_at,
-      });
-    });
-
-    return events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [team, members, teamInvitations, changeRequests]);
-
   if (!team) return <PortalLayout><NoTeamWorkspace /></PortalLayout>;
 
   const isLeader = Boolean(profile && team.leader_id === profile.id);
@@ -142,20 +62,6 @@ export function TeamPage() {
     : null;
   const leaderMember = members.find((m) => m.student_id === team.leader_id);
   const progressPct = Math.min(100, Math.round((members.length / TEAM_RULES.maxConfirmedMembers) * 100));
-
-  const handleCancelInvite = async (inviteId: string) => {
-    setErrorMsg(null);
-    setBusyAction(inviteId);
-    try {
-      await cancelTeamInvitation(inviteId);
-      await refreshUserState();
-      setInfoMsg('Invitation cancelled.');
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to cancel invitation.'));
-    } finally {
-      setBusyAction(null);
-    }
-  };
 
   const handleSelectPs = async (problem: ProblemStatement) => {
     setErrorMsg(null);
@@ -383,88 +289,6 @@ export function TeamPage() {
         </section>
 
         <FinalRegistration problem={selectedProblem} />
-
-        {/* D. Compact Invitations Tracker */}
-        <section className="portal-card dash-col-6 invitations-panel">
-          <div className="portal-card-head">
-            <h2>Invitation history ({teamInvitations.length})</h2>
-            {isLeader && isDraft && regStatus.open && (
-              <button type="button" className="btn-soft" onClick={() => setInviteModalOpen(true)}>
-                + New Invite
-              </button>
-            )}
-          </div>
-
-          {teamInvitations.length === 0 ? (
-            <div className="empty-sky-state">
-              <strong>No invitations sent yet</strong>
-              <span>Invite teammates by roll number to fill your 4&ndash;6 member crew.</span>
-            </div>
-          ) : (
-            <div className="invite-list">
-              {teamInvitations.map((inv) => (
-                <div key={inv.id} className="invite-row">
-                  <div className="member-info">
-                    <strong>
-                      {inv.invited_student_name ?? inv.invited_roll_number} ({inv.invited_roll_number})
-                    </strong>
-                    <span>
-                      {inv.invited_department ?? 'MEPCO'} &bull;{' '}
-                      {inv.invited_year ? `${inv.invited_year === 3 ? '3rd' : '2nd'} Year` : 'Student'}
-                    </span>
-                  </div>
-                  <div className="row-actions">
-                    <span
-                      className={`status-badge ${
-                        inv.status === 'accepted'
-                          ? 'badge-registered'
-                          : inv.status === 'pending'
-                          ? 'badge-pending'
-                          : 'badge-rejected'
-                      }`}
-                    >
-                      {inv.status === 'accepted' ? !members.some(m => m.student_id === inv.invited_student_id) ? 'Former member' : teamInvitations.find(i => i.invited_student_id === inv.invited_student_id && i.status === 'accepted')?.id === inv.id ? 'Confirmed member' : 'Accepted (past invitation)' : inv.status === 'rejected' ? 'Declined' : inv.status}
-                    </span>
-                    {isLeader && isDraft && regStatus.open && inv.status === 'pending' && (
-                      <button
-                        type="button"
-                        className="btn-danger-soft notif-mini-btn"
-                        disabled={busyAction === inv.id}
-                        onClick={() => handleCancelInvite(inv.id)}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* F. Crew Activity Feed */}
-        <section className="portal-card dash-col-6">
-          <div className="portal-card-head">
-            <h2>Crew Activity</h2>
-          </div>
-
-          <div className="activity-feed">
-            {activityFeed.map((ev) => (
-              <div key={ev.id} className="activity-row">
-                <span className="activity-icon" aria-hidden="true">
-                  {ev.icon}
-                </span>
-                <div className="activity-body">
-                  <strong>{ev.title}</strong>
-                  <span>{ev.detail}</span>
-                </div>
-                <span className="activity-time">{formatRelativeTime(ev.timestamp)}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <ChangeRequestForm problems={problems} />
 
       </div>
 

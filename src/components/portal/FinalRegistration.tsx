@@ -33,7 +33,7 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
     <span className="status-badge badge-registered">Registration confirmed · Locked</span>
     <h2>Registration Confirmed</h2><strong className="mission-code-badge">{team.team_code}</strong>
     <p>Registered {formatISTDateTime(team.registered_at)} IST</p>
-    <p className="field-hint">Changes require admin approval. Use the request form below.</p>
+    <p className="field-hint">Registration is locked. Any changes require admin approval — contact the organizing committee for assistance.</p>
     <SubmissionFormNotice team={team} members={members} profile={profile} problem={problem} />
     <button className="cta-yellow" onClick={() => downloadRegistrationConfirmation(team, members, problem)}>Download confirmation</button>
   </section>;
