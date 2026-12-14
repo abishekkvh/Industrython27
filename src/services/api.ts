@@ -533,6 +533,21 @@ export async function adminSetStudentSuspended(studentId: string, suspended: boo
   if (error) throw error;
 }
 
+export async function adminSetTeamGFormStatus(
+  teamId: string,
+  submitted: boolean,
+  submittedByEmail?: string | null
+): Promise<Team> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('admin_set_team_gform_status', {
+    p_team_id: teamId,
+    p_submitted: submitted,
+    p_submitted_by_email: submittedByEmail ?? null,
+  });
+  if (error) throw error;
+  return data as Team;
+}
+
 export async function adminUpdateResourceUrl(
   resourceKey: 'guidelines_pdf' | 'template_pptx',
   publicUrl: string,

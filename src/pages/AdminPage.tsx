@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
+import { AdminTeamDetailsModal } from '../components/portal/AdminTeamDetailsModal';
 import { downloadExcel } from '../lib/excel';
 import {
   downloadCsv,
@@ -13,6 +14,7 @@ import {
   adminImportRosterRows,
   adminReviewChangeRequest,
   adminSetStudentSuspended,
+  adminSetTeamGFormStatus,
   adminToggleProblemStatement,
   adminUpdateEventSettings,
   adminUpdateResourceUrl,
@@ -26,6 +28,7 @@ import type {
   ProblemStatement,
   StudentProfile,
   Team,
+  TeamMemberView,
 } from '../types/database';
 
 type AdminTab = 'teams' | 'students' | 'requests' | 'event' | 'resources' | 'audit';
@@ -33,7 +36,7 @@ type AdminTab = 'teams' | 'students' | 'requests' | 'event' | 'resources' | 'aud
 interface AdminSnapshot {
   students: StudentProfile[];
   teams: (Team & { member_count: number })[];
-  memberships: { team_id: string; student_id: string; role: string }[];
+  memberships: TeamMemberView[];
   changeRequests: ChangeRequest[];
   auditLogs: AuditLogEntry[];
   settings: EventSettings | null;
@@ -57,6 +60,9 @@ export function AdminPage() {
   const [pdfUrl, setPdfUrl] = useState('');
   const [pptxUrl, setPptxUrl] = useState('');
   const [rosterCsv, setRosterCsv] = useState('');
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [teamModalBusy, setTeamModalBusy] = useState(false);
+  const [teamModalError, setTeamModalError] = useState<string | null>(null);
 
   const loadSnapshot = useCallback(async () => {
     setLoading(true);
@@ -134,6 +140,25 @@ export function AdminPage() {
     }
   };
 
+  const handleToggleGFormStatus = async (targetTeam: Team, nextSubmitted: boolean) => {
+    setTeamModalBusy(true);
+    setTeamModalError(null);
+    try {
+      const leaderEmail =
+        snapshot?.memberships.find((m) => m.team_id === targetTeam.id && m.role === 'leader')?.email ??
+        null;
+      await adminSetTeamGFormStatus(targetTeam.id, nextSubmitted, nextSubmitted ? leaderEmail : null);
+      await loadSnapshot();
+      setInfoMsg(
+        `${targetTeam.team_code} marked as ${nextSubmitted ? 'G-Form submitted' : 'G-Form not submitted'}.`
+      );
+    } catch (err) {
+      setTeamModalError(getErrorMessage(err, 'Failed to update G-Form submission status.'));
+    } finally {
+      setTeamModalBusy(false);
+    }
+  };
+
   const handleUpdateResource = async (key: 'guidelines_pdf' | 'template_pptx', url: string) => {
     setErrorMsg(null);
     setInfoMsg(null);
@@ -196,6 +221,7 @@ export function AdminPage() {
           t.status,
           t.member_count,
           t.selected_ps_id ?? '',
+          t.status === 'registered' ? (t.gform_submitted ? 'SUBMITTED' : 'NOT SUBMITTED') : 'N/A',
           formatISTDateTime(t.registered_at),
         ])
       : [];
@@ -206,6 +232,7 @@ export function AdminPage() {
     'Status',
     'Members',
     'PS ID',
+    'G-Form',
     'Registered At (IST)',
   ];
 
@@ -278,6 +305,15 @@ export function AdminPage() {
   const registeredCount = snapshot?.teams.filter((t) => t.status === 'registered').length ?? 0;
   const pendingReqCount =
     snapshot?.changeRequests.filter((r) => r.status === 'pending').length ?? 0;
+  const selectedTeam = selectedTeamId
+    ? snapshot.teams.find((t) => t.id === selectedTeamId) ?? null
+    : null;
+  const selectedTeamMembers = selectedTeam
+    ? snapshot.memberships.filter((m) => m.team_id === selectedTeam.id)
+    : [];
+  const selectedTeamProblem = selectedTeam?.selected_ps_id
+    ? snapshot.problems.find((p) => p.id === selectedTeam.selected_ps_id) ?? null
+    : null;
 
   return (
     <PortalLayout>
@@ -386,14 +422,32 @@ export function AdminPage() {
                     <th>Status</th>
                     <th>Members</th>
                     <th>PS #</th>
+                    <th>G-Form</th>
                     <th>Registered At (IST)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredTeams.map((t) => (
-                    <tr key={t.id}>
+                    <tr
+                      key={t.id}
+                      className="is-clickable"
+                      onClick={() => {
+                        setTeamModalError(null);
+                        setSelectedTeamId(t.id);
+                      }}
+                    >
                       <td>
-                        <strong>{t.team_code}</strong>
+                        <button
+                          type="button"
+                          className="admin-team-link-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTeamModalError(null);
+                            setSelectedTeamId(t.id);
+                          }}
+                        >
+                          {t.team_code}
+                        </button>
                       </td>
                       <td>{t.team_name}</td>
                       <td>
@@ -407,6 +461,19 @@ export function AdminPage() {
                       </td>
                       <td>{t.member_count}</td>
                       <td>{t.selected_ps_id ? `#${String(t.selected_ps_id).padStart(2, '0')}` : '—'}</td>
+                      <td>
+                        {t.status === 'registered' ? (
+                          <span
+                            className={`status-badge ${
+                              t.gform_submitted ? 'badge-registered' : 'badge-pending'
+                            }`}
+                          >
+                            {t.gform_submitted ? 'Submitted' : 'Pending'}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                       <td>{formatISTDateTime(t.registered_at)}</td>
                     </tr>
                   ))}
@@ -720,6 +787,19 @@ export function AdminPage() {
           )}
         </>
       )}
+
+      <AdminTeamDetailsModal
+        team={selectedTeam}
+        members={selectedTeamMembers}
+        problem={selectedTeamProblem}
+        busy={teamModalBusy}
+        errorMsg={teamModalError}
+        onToggleGFormStatus={handleToggleGFormStatus}
+        onClose={() => {
+          setSelectedTeamId(null);
+          setTeamModalError(null);
+        }}
+      />
     </PortalLayout>
   );
 }

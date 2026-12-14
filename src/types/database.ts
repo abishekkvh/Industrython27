@@ -68,6 +68,9 @@ export interface Team {
   status: TeamStatus;
   declaration_accepted_at: string | null;
   registered_at: string | null;
+  gform_submitted?: boolean;
+  gform_submitted_at?: string | null;
+  gform_submitted_by_email?: string | null;
   created_at: string;
   updated_at: string;
 }

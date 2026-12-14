@@ -14,6 +14,7 @@ GRANT EXECUTE ON FUNCTION public.security_assert(boolean,text), public.security_
 CREATE TEMP TABLE security_rpc(signature text, call text, callers text[], category text, mode text);
 INSERT INTO security_rpc VALUES('public.admin_review_change_request(UUID, TEXT, TEXT)','SELECT public.admin_review_change_request(NULL::UUID,NULL::TEXT,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_set_student_suspended(UUID, BOOLEAN)','SELECT public.admin_set_student_suspended(NULL::UUID,NULL::BOOLEAN)',ARRAY['authenticated']::text[],'admin','DEFINER');
+INSERT INTO security_rpc VALUES('public.admin_set_team_gform_status(UUID, BOOLEAN, TEXT)','SELECT public.admin_set_team_gform_status(NULL::UUID,NULL::BOOLEAN,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_toggle_problem_statement(INTEGER, BOOLEAN)','SELECT public.admin_toggle_problem_statement(NULL::INTEGER,NULL::BOOLEAN)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_update_event_settings(BOOLEAN, TIMESTAMPTZ, TIMESTAMPTZ)','SELECT public.admin_update_event_settings(NULL::BOOLEAN,NULL::TIMESTAMPTZ,NULL::TIMESTAMPTZ)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_update_resource(TEXT, TEXT, TEXT, TEXT)','SELECT public.admin_update_resource(NULL::TEXT,NULL::TEXT,NULL::TEXT,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
