@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { member, settings, team } from './fixtures';
 import { ALL_PROBLEMS } from '../data/problems';
 import { AdminPage } from '../pages/AdminPage';
-const mock=vi.hoisted(()=>({snapshot:vi.fn(),setGForm:vi.fn()}));
-vi.mock('../services/api',()=>({fetchAdminSnapshot:mock.snapshot,adminSetTeamGFormStatus:mock.setGForm}));
+const mock=vi.hoisted(()=>({snapshot:vi.fn()}));
+vi.mock('../services/api',()=>({fetchAdminSnapshot:mock.snapshot}));
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({isAdmin:true,user:null,profile:null})}));
 it('replaces false empty admin state with an error and retry',async()=>{
   mock.snapshot.mockRejectedValueOnce(new Error('Admin query failed')).mockResolvedValue({students:[],teams:[],memberships:[],changeRequests:[],auditLogs:[],settings,resources:[],problems:[]});
@@ -18,8 +18,8 @@ it('replaces false empty admin state with an error and retry',async()=>{
   expect(screen.getByRole('button',{name:'Export Students Excel'})).toBeInTheDocument();
 });
 
-it('opens team details popup with members, PS, and G-Form status on clicking a team',async()=>{
-  const registeredTeam={...team,status:'registered' as const,member_count:2,gform_submitted:false};
+it('opens team details popup with members and PS on clicking a team without G-Form status',async()=>{
+  const registeredTeam={...team,status:'registered' as const,member_count:2};
   const roster=[member(1),member(2)];
   mock.snapshot.mockResolvedValue({
     students:[],
@@ -31,7 +31,6 @@ it('opens team details popup with members, PS, and G-Form status on clicking a t
     resources:[],
     problems:[ALL_PROBLEMS[0]],
   });
-  mock.setGForm.mockResolvedValue({...registeredTeam,gform_submitted:true});
 
   render(<MemoryRouter><AdminPage /></MemoryRouter>);
   const teamBtn=await screen.findByRole('button',{name:registeredTeam.team_code});
@@ -41,8 +40,5 @@ it('opens team details popup with members, PS, and G-Form status on clicking a t
   expect(screen.getByText(ALL_PROBLEMS[0].title)).toBeInTheDocument();
   expect(screen.getByText(/Student 1 \(25T001\)/)).toBeInTheDocument();
   expect(screen.getByText(/Student 2 \(25T002\)/)).toBeInTheDocument();
-  expect(screen.getByText('Not Submitted')).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole('button',{name:'Mark Submitted'}));
-  await waitFor(()=>expect(mock.setGForm).toHaveBeenCalledWith(registeredTeam.id,true,'student1@mepcoeng.ac.in'));
+  expect(screen.queryByText(/G-Form/i)).not.toBeInTheDocument();
 });

@@ -14,7 +14,6 @@ import {
   adminImportRosterRows,
   adminReviewChangeRequest,
   adminSetStudentSuspended,
-  adminSetTeamGFormStatus,
   adminToggleProblemStatement,
   adminUpdateEventSettings,
   adminUpdateResourceUrl,
@@ -61,8 +60,6 @@ export function AdminPage() {
   const [pptxUrl, setPptxUrl] = useState('');
   const [rosterCsv, setRosterCsv] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
-  const [teamModalBusy, setTeamModalBusy] = useState(false);
-  const [teamModalError, setTeamModalError] = useState<string | null>(null);
 
   const loadSnapshot = useCallback(async () => {
     setLoading(true);
@@ -140,25 +137,6 @@ export function AdminPage() {
     }
   };
 
-  const handleToggleGFormStatus = async (targetTeam: Team, nextSubmitted: boolean) => {
-    setTeamModalBusy(true);
-    setTeamModalError(null);
-    try {
-      const leaderEmail =
-        snapshot?.memberships.find((m) => m.team_id === targetTeam.id && m.role === 'leader')?.email ??
-        null;
-      await adminSetTeamGFormStatus(targetTeam.id, nextSubmitted, nextSubmitted ? leaderEmail : null);
-      await loadSnapshot();
-      setInfoMsg(
-        `${targetTeam.team_code} marked as ${nextSubmitted ? 'G-Form submitted' : 'G-Form not submitted'}.`
-      );
-    } catch (err) {
-      setTeamModalError(getErrorMessage(err, 'Failed to update G-Form submission status.'));
-    } finally {
-      setTeamModalBusy(false);
-    }
-  };
-
   const handleUpdateResource = async (key: 'guidelines_pdf' | 'template_pptx', url: string) => {
     setErrorMsg(null);
     setInfoMsg(null);
@@ -221,7 +199,6 @@ export function AdminPage() {
           t.status,
           t.member_count,
           t.selected_ps_id ?? '',
-          t.status === 'registered' ? (t.gform_submitted ? 'SUBMITTED' : 'NOT SUBMITTED') : 'N/A',
           formatISTDateTime(t.registered_at),
         ])
       : [];
@@ -232,7 +209,6 @@ export function AdminPage() {
     'Status',
     'Members',
     'PS ID',
-    'G-Form',
     'Registered At (IST)',
   ];
 
@@ -422,7 +398,6 @@ export function AdminPage() {
                     <th>Status</th>
                     <th>Members</th>
                     <th>PS #</th>
-                    <th>G-Form</th>
                     <th>Registered At (IST)</th>
                   </tr>
                 </thead>
@@ -431,10 +406,7 @@ export function AdminPage() {
                     <tr
                       key={t.id}
                       className="is-clickable"
-                      onClick={() => {
-                        setTeamModalError(null);
-                        setSelectedTeamId(t.id);
-                      }}
+                      onClick={() => setSelectedTeamId(t.id)}
                     >
                       <td>
                         <button
@@ -442,7 +414,6 @@ export function AdminPage() {
                           className="admin-team-link-btn"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setTeamModalError(null);
                             setSelectedTeamId(t.id);
                           }}
                         >
@@ -461,19 +432,6 @@ export function AdminPage() {
                       </td>
                       <td>{t.member_count}</td>
                       <td>{t.selected_ps_id ? `#${String(t.selected_ps_id).padStart(2, '0')}` : '—'}</td>
-                      <td>
-                        {t.status === 'registered' ? (
-                          <span
-                            className={`status-badge ${
-                              t.gform_submitted ? 'badge-registered' : 'badge-pending'
-                            }`}
-                          >
-                            {t.gform_submitted ? 'Submitted' : 'Pending'}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
                       <td>{formatISTDateTime(t.registered_at)}</td>
                     </tr>
                   ))}
@@ -792,13 +750,7 @@ export function AdminPage() {
         team={selectedTeam}
         members={selectedTeamMembers}
         problem={selectedTeamProblem}
-        busy={teamModalBusy}
-        errorMsg={teamModalError}
-        onToggleGFormStatus={handleToggleGFormStatus}
-        onClose={() => {
-          setSelectedTeamId(null);
-          setTeamModalError(null);
-        }}
+        onClose={() => setSelectedTeamId(null)}
       />
     </PortalLayout>
   );
