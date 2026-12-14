@@ -249,7 +249,7 @@ export const ALL_PROBLEMS: ProblemStatement[] = [
     challenge:
       'Build a retrieval-based or structured knowledge-support prototype for a defined equipment/process scenario using an approved, synthetic or public corpus. Show sources, uncertainty, access controls and escalation; avoid fabricated instructions.',
     demo: 'RAG/search assistant or document-intelligence workflow; query tests, source traceability and safeguards.',
-    mix: 'Suggested stack: Python, RAG, LLM, Vector Database (non-compulsory)',
+    mix: '',
     is_active: true,
   },
   {
@@ -261,7 +261,7 @@ export const ALL_PROBLEMS: ProblemStatement[] = [
     challenge:
       'Develop a defensive, non-intrusive tool for inventory, secure configuration checklists, access review, awareness, log visualization or risk prioritization. Use synthetic environments; do not test real systems without authorization.',
     demo: 'Dashboard, checklist workflow or simulated log analytics; safe demonstration and recommendations.',
-    mix: 'Suggested stack: Python, SQL, Log Analytics (non-compulsory)',
+    mix: '',
     is_active: true,
   },
   {
@@ -273,7 +273,7 @@ export const ALL_PROBLEMS: ProblemStatement[] = [
     challenge:
       'Create an analytics or ML prototype for a defined use case using provided, synthetic or public data. Define target, data quality, evaluation and generalization limits, and present stakeholder-friendly insights.',
     demo: 'Model/dashboard/app; baseline comparison, evaluation, visualization and explainability.',
-    mix: 'Suggested stack: Pandas, NumPy, Scikit-learn, Plotly, Streamlit (non-compulsory)',
+    mix: '',
     is_active: true,
   },
   {
@@ -285,7 +285,7 @@ export const ALL_PROBLEMS: ProblemStatement[] = [
     challenge:
       'Design a workflow automation prototype showing inputs, rules, exception handling, audit trail and approvals. Integrations may be simulated; retain human review for consequential decisions and protect data.',
     demo: 'Workflow app or automation demo; end-to-end and exception scenarios.',
-    mix: 'Suggested stack: Java, Spring Boot, MySQL, HTML/CSS/JS (non-compulsory)',
+    mix: '',
     is_active: true,
   },
 ];

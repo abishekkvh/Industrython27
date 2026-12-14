@@ -4,7 +4,7 @@ import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice'
 import { EVENT_INFO } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS } from '../data/problems';
-import { downloadRegistrationConfirmation, formatISTDateTime } from '../lib/format';
+import { formatISTDateTime } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { fetchProblemStatements } from '../services/api';
 import type { ProblemStatement } from '../types/database';
@@ -102,13 +102,6 @@ export function RegistrationSuccessPage() {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.75rem' }}>
-          <button
-            type="button"
-            className="cta-yellow"
-            onClick={() => downloadRegistrationConfirmation(team, members, selectedProblem)}
-          >
-            Download Confirmation (.txt)
-          </button>
           <Link to="/dashboard" className="btn-primary-blue">
             Back to Dashboard
           </Link>

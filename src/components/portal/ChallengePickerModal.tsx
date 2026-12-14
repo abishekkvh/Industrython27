@@ -56,7 +56,8 @@ export function ChallengePickerModal({
     return activeProblems.filter((p) => {
       if (activeDomain !== 'all' && p.domain !== activeDomain) return false;
       if (!q) return true;
-      return `${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${p.mix}`
+      const visibleMix = p.mix && !/suggested\s*stack/i.test(p.mix) ? p.mix : '';
+      return `${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${visibleMix}`
         .toLowerCase()
         .includes(q);
     });

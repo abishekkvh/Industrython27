@@ -82,9 +82,11 @@ export function ChallengeDetailModal({ problem, onClose }: ChallengeDetailModalP
           <p id="challenge-dialog-demo">{problem?.demo ?? ''}</p>
         </div>
 
-        <div className="dialog-meta-foot" id="challenge-dialog-mix">
-          {problem?.mix ?? ''}
-        </div>
+        {problem?.mix && !/suggested\s*stack/i.test(problem.mix) && (
+          <div className="dialog-meta-foot" id="challenge-dialog-mix">
+            {problem.mix}
+          </div>
+        )}
 
         <div className="dialog-actions">
           <button type="button" className="cta-yellow cta-compact" onClick={onClose}>

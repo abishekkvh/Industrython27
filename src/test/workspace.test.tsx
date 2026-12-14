@@ -97,4 +97,10 @@ describe('unified team workspace', () => {
     expect(screen.queryByRole('heading',{name:/Crew Activity/i})).not.toBeInTheDocument();
     expect(screen.queryByRole('heading',{name:/Request a registration change/i})).not.toBeInTheDocument();
   });
+  it('omits download confirmation button for registered teams', () => {
+    mock.auth.team = { ...team, status: 'registered' };
+    render(<FinalRegistration problem={ALL_PROBLEMS[0]} />);
+    expect(screen.getByRole('heading', { name: 'Registration Confirmed' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Download confirmation/i })).not.toBeInTheDocument();
+  });
 });

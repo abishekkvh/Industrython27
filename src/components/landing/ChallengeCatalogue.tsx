@@ -39,7 +39,8 @@ export function ChallengeCatalogue({
     return activeProblems.filter((p) => {
       if (activeDomain !== 'all' && p.domain !== activeDomain) return false;
       if (!q) return true;
-      const haystack = `${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${p.mix}`.toLowerCase();
+      const visibleMix = p.mix && !/suggested\s*stack/i.test(p.mix) ? p.mix : '';
+      const haystack = `${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${visibleMix}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [activeProblems, activeDomain, query]);

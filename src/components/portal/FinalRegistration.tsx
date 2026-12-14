@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { formatISTDateTime, getErrorMessage, downloadRegistrationConfirmation } from '../../lib/format';
+import { formatISTDateTime, getErrorMessage } from '../../lib/format';
 import { REGISTRATION_DECLARATION, registrationReadiness } from '../../lib/team';
 import { submitFinalRegistration } from '../../services/api';
 import type { ProblemStatement } from '../../types/database';
@@ -35,7 +35,6 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
     <p>Registered {formatISTDateTime(team.registered_at)} IST</p>
     <p className="field-hint">Registration is locked. Any changes require admin approval — contact the organizing committee for assistance.</p>
     <SubmissionFormNotice team={team} members={members} profile={profile} problem={problem} />
-    <button className="cta-yellow" onClick={() => downloadRegistrationConfirmation(team, members, problem)}>Download confirmation</button>
   </section>;
   return <section className="portal-card dash-col-5" id="registration">
     <div className="portal-card-head">

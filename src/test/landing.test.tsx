@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { ChallengeDetailModal } from '../components/landing/LandingModals';
 import { AuthProvider } from '../context/AuthContext';
 import { ALL_PROBLEMS, EVAL_CRITERIA } from '../data/problems';
 import { LandingPage } from '../pages/LandingPage';
@@ -51,5 +52,15 @@ describe('Landing Page Visual & Functional Parity', () => {
       '/resources/PPT.pptx'
     );
     expect(screen.getByText(/collected separately through a G-Form/i)).toBeInTheDocument();
+  });
+
+  it('does not render suggested tech stack in challenge details modal', () => {
+    render(
+      <ChallengeDetailModal
+        problem={{ ...ALL_PROBLEMS[18], mix: 'Suggested stack: Python, RAG (non-compulsory)' }}
+        onClose={() => {}}
+      />
+    );
+    expect(screen.queryByText(/Suggested stack/i)).not.toBeInTheDocument();
   });
 });
