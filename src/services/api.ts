@@ -62,6 +62,10 @@ export async function fetchProblemStatements(): Promise<ProblemStatement[]> {
   return (data as ProblemStatement[]) ?? [];
 }
 
+const LEGACY_LOCAL_RESOURCE_URLS = new Set([
+  '/resources/Industrython_2027_Idea_Submission_Template.docx',
+]);
+
 export async function fetchOfficialResources(): Promise<OfficialResource[]> {
   if (!supabase) return DEFAULT_RESOURCES;
   const { data, error } = await supabase
@@ -72,7 +76,8 @@ export async function fetchOfficialResources(): Promise<OfficialResource[]> {
   if (error) throw error;
   return ((data as OfficialResource[]) ?? []).map((row) => {
     const fallback = DEFAULT_RESOURCES.find((d) => d.resource_key === row.resource_key);
-    if (!row.public_url && fallback) {
+    const hasStaleLocalUrl = Boolean(row.public_url && LEGACY_LOCAL_RESOURCE_URLS.has(row.public_url));
+    if ((!row.public_url || hasStaleLocalUrl) && fallback) {
       return {
         ...row,
         format_label: fallback.format_label,

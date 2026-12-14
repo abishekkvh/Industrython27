@@ -238,7 +238,9 @@ export function EvaluationSection({ resources }: EvaluationSectionProps) {
 
             <div className="kit-footer-note">
               <span className="kit-note-dot" aria-hidden="true" />
-              <span>Include problem framing, architecture, live prototype demo, testing results, limitations, and AI/dataset disclosures.</span>
+              <span>
+                <strong>Submission Note:</strong> PPT and PDF files are not collected on this website &mdash; these documents will be collected separately through a G-Form. Include problem framing, architecture, live prototype demo, testing results, limitations, and AI/dataset disclosures.
+              </span>
             </div>
           </article>
         </div>

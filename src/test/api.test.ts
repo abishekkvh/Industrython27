@@ -24,6 +24,14 @@ describe('database read errors versus empty states', () => {
     mock.result.data = [];
     for (const read of [api.fetchDepartments, api.fetchSections, api.fetchProblemStatements, api.fetchOfficialResources]) expect(await read()).toEqual([]);
   });
+  it('remaps legacy local resource URLs to the current public/resources paths', async () => {
+    mock.result.data = [
+      { id: 'guidelines-pdf', resource_key: 'guidelines_pdf', format_label: 'DOCX', title: 'Old', description: 'Old', storage_path: null, public_url: '/resources/Industrython_2027_Idea_Submission_Template.docx', filename: 'Industrython_2027_Idea_Submission_Template.docx', is_active: true, updated_at: '' },
+    ];
+    const [resource] = await api.fetchOfficialResources();
+    expect(resource.public_url).toBe('/resources/TECHSPRINT_2027_Idea_Submission_Template.docx');
+    expect(resource.filename).toBe('TECHSPRINT_2027_Idea_Submission_Template.docx');
+  });
   it('allows genuine missing profile and no admin role', async () => {
     expect(await api.fetchMyProfile('u1')).toBeNull(); expect(await api.checkIsAdmin('u1')).toBe(false);
   });

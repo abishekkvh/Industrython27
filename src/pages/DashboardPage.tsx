@@ -332,6 +332,7 @@ export function DashboardPage() {
                     {res.public_url ? (
                       <a
                         href={res.public_url}
+                        download={res.filename}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-soft"
@@ -344,6 +345,9 @@ export function DashboardPage() {
                   </div>
                 ))}
               </div>
+              <p className="alert-banner alert-info" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+                <strong>Note:</strong> PPT and PDF files are not collected on this portal. These documents will be collected separately through a G-Form.
+              </p>
             </div>
 
             {changeRequests.length > 0 && (

@@ -44,11 +44,12 @@ describe('Landing Page Visual & Functional Parity', () => {
     expect(screen.getByText(/Your Presentation Starter Kit/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Download DOCX/i })).toHaveAttribute(
       'href',
-      '/resources/Industrython_2027_Idea_Submission_Template.docx'
+      '/resources/TECHSPRINT_2027_Idea_Submission_Template.docx'
     );
     expect(screen.getByRole('link', { name: /Download PPT/i })).toHaveAttribute(
       'href',
       '/resources/PPT.pptx'
     );
+    expect(screen.getByText(/collected separately through a G-Form/i)).toBeInTheDocument();
   });
 });

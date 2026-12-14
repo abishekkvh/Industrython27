@@ -432,8 +432,8 @@ export const DEFAULT_RESOURCES: OfficialResource[] = [
     storage_path: null,
     public_url:
       (import.meta.env?.VITE_GUIDELINES_PDF_URL as string) ||
-      '/resources/Industrython_2027_Idea_Submission_Template.docx',
-    filename: 'Industrython_2027_Idea_Submission_Template.docx',
+      '/resources/TECHSPRINT_2027_Idea_Submission_Template.docx',
+    filename: 'TECHSPRINT_2027_Idea_Submission_Template.docx',
     is_active: true,
     updated_at: '',
   },

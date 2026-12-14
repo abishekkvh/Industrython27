@@ -139,7 +139,7 @@ export function AdminPage() {
     setInfoMsg(null);
     const filename =
       key === 'guidelines_pdf'
-        ? 'Mepco-TechSprint-Submission-Guidelines.pdf'
+        ? 'TECHSPRINT_2027_Idea_Submission_Template.docx'
         : 'Mepco-TechSprint-Presentation-Template.pptx';
     try {
       await adminUpdateResourceUrl(key, url.trim(), filename);
