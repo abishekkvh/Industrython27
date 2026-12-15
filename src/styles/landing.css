@@ -3347,6 +3347,7 @@ dialog::backdrop {
 .hero-subtitle-mobile-only,
 .hero-mobile-meta,
 .mobile-hero-login-cta,
+.mobile-hero-logout-cta,
 .mobile-timeline-section {
   display: none;
 }
@@ -3383,6 +3384,18 @@ dialog::backdrop {
     color: var(--ink-primary);
     font-weight: 800;
     text-align: center;
+  }
+  .site-menu-mobile-auth .is-logout-link {
+    width: 100%;
+    margin-block-start: 0.45rem;
+    border: 1px solid rgba(220, 38, 38, 0.22);
+    background: #fef2f2;
+    color: #991b1b;
+    font: inherit;
+    font-weight: 700;
+    text-align: center;
+    justify-content: center;
+    cursor: pointer;
   }
 
   /* Editorial, breathable mobile hero */
@@ -3455,6 +3468,21 @@ dialog::backdrop {
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 700;
+  }
+  .mobile-hero-logout-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 46px;
+    padding: 0.65rem 1.15rem;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid rgba(255, 255, 255, 0.36);
+    background: rgba(15, 23, 42, 0.2);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
   }
   .hero-lower-grid { margin-block-start: 2rem; gap: 1.25rem; }
   .hero-tagline p { font-size: 0.96rem; line-height: 1.5; }

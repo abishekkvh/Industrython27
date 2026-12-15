@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EVENT_INFO } from '../../config/constants';
 import { useAuth } from '../../context/AuthContext';
@@ -8,12 +9,25 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
   const dashboardPath = isAdmin
     ? '/admin'
     : user && !profile
       ? '/complete-profile'
       : '/dashboard';
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+    } catch {
+      // Ignore sign-out errors on landing hero
+    } finally {
+      setSigningOut(false);
+    }
+  };
   return (
     <div className="hero-sky" id="top">
       <div className="sky-grain-overlay" aria-hidden="true" />
@@ -107,6 +121,16 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
             <Link to={user ? dashboardPath : '/login'} className="mobile-hero-login-cta">
               {user ? (isAdmin ? 'Admin Portal' : 'My Dashboard') : 'Student Login'}
             </Link>
+            {user && (
+              <button
+                type="button"
+                className="mobile-hero-logout-cta"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+              >
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+            )}
             <button type="button" className="cta-secondary" onClick={onOpenSchedule}>
               <span>24-Hour Event Flow</span>
             </button>

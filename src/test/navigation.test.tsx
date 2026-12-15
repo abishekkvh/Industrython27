@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Navbar } from '../components/landing/Navbar';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { profile } from './fixtures';
 const mock=vi.hoisted(()=>({admin:false,logout:vi.fn()}));
@@ -29,5 +30,12 @@ describe('compact portal navigation',()=>{
     renderPortal();fireEvent.click(screen.getByRole('button',{name:'Open navigation menu'}));
     fireEvent(screen.getByRole('dialog'),new Event('cancel',{cancelable:true}));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('shows visible Sign out action on home page navbar for signed-in users',async()=>{
+    render(<MemoryRouter><Navbar /></MemoryRouter>);
+    const signOutButtons=screen.getAllByRole('button',{name:'Sign out'});
+    expect(signOutButtons.length).toBeGreaterThan(0);
+    fireEvent.click(signOutButtons[signOutButtons.length-1]);
+    await waitFor(()=>expect(mock.logout).toHaveBeenCalledTimes(1));
   });
 });

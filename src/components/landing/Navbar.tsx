@@ -11,12 +11,13 @@ const NAV_ITEMS = [
 ];
 
 export function Navbar() {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const headerRef = useRef<HTMLElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
   const [isWide, setIsWide] = useState(true);
   const [activeId, setActiveId] = useState('overview');
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -86,6 +87,29 @@ export function Navbar() {
       ? '/complete-profile'
       : '/dashboard';
 
+  const closeMobileMenu = () => {
+    if (!isWide) {
+      try {
+        (menuRef.current as unknown as { hidePopover?: () => void })?.hidePopover?.();
+      } catch {
+        // Ignore if popover API unavailable
+      }
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    closeMobileMenu();
+    try {
+      await logout();
+    } catch {
+      // Ignore sign-out errors on public landing navbar
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   return (
     <header ref={headerRef} className={`site-header${isWide ? ' is-wide' : ''}`} id="site-header">
       <div ref={innerRef} className="header-inner">
@@ -152,40 +176,44 @@ export function Navbar() {
               <Link
                 to={user ? dashboardPath : '/login'}
                 className="nav-pill-link is-auth-link"
-                onClick={() => {
-                  if (!isWide) {
-                    try {
-                      (menuRef.current as unknown as { hidePopover?: () => void })?.hidePopover?.();
-                    } catch {
-                      // Ignore if popover API unavailable
-                    }
-                  }
-                }}
+                onClick={closeMobileMenu}
               >
                 {user ? (isAdmin ? 'Admin Portal' : 'My Dashboard') : 'Student Login'}
               </Link>
+              {user && (
+                <button
+                  type="button"
+                  className="nav-pill-link is-logout-link"
+                  disabled={signingOut}
+                  onClick={() => void handleSignOut()}
+                >
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              )}
             </li>
           </ul>
         </nav>
 
         <div className="header-action">
-          <div className="header-eligibility-pill" aria-label="Student eligibility">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
-            </svg>
-            <span>{EVENT_INFO.eligibilityLabel}</span>
-          </div>
+          {!user && (
+            <div className="header-eligibility-pill" aria-label="Student eligibility">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              </svg>
+              <span>{EVENT_INFO.eligibilityLabel}</span>
+            </div>
+          )}
 
           <Link
             to={user ? dashboardPath : '/login'}
@@ -193,6 +221,17 @@ export function Navbar() {
           >
             {user ? (isAdmin ? 'Admin Portal' : 'My Dashboard') : 'Student Login'}
           </Link>
+
+          {user && (
+            <button
+              type="button"
+              className="header-logout-btn"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
+          )}
         </div>
       </div>
     </header>

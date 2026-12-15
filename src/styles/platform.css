@@ -35,6 +35,34 @@
   color: var(--accent-blue);
 }
 
+.header-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(17, 46, 102, 0.16);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.header-logout-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.26);
+  transform: translateY(-1px);
+}
+
+.header-logout-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 /* =========================================================
    SHARED PORTAL SHELL
    ========================================================= */
