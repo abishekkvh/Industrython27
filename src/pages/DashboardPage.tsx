@@ -181,7 +181,7 @@ export function DashboardPage() {
                     required
                   />
                   <span className="field-hint">
-                    You start as Team Leader and can invite teammates next.
+                    You start as Team Leader and can invite teammates next. Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
                   </span>
                 </div>
 

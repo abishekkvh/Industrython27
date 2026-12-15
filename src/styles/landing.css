@@ -1772,6 +1772,42 @@ body {
   box-shadow: 0 4px 14px rgba(20, 48, 108, 0.06);
 }
 
+.catalogue-team-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+  padding: 0.78rem 1.1rem;
+  margin-block-start: -0.35rem;
+  margin-block-end: 1.35rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(238, 244, 255, 0.95), rgba(255, 251, 235, 0.85));
+  border: 1px solid rgba(53, 117, 227, 0.18);
+  box-shadow: 0 8px 20px -14px rgba(20, 48, 108, 0.16);
+}
+
+.catalogue-team-note-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.68rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-gold);
+  color: var(--ink-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.catalogue-team-note p {
+  margin: 0;
+  font-size: 0.89rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
 .catalogue-controls {
   display: flex;
   flex-wrap: wrap;
@@ -3593,6 +3629,7 @@ dialog::backdrop {
   .overview-bento { grid-template-columns: 1fr; gap: 0.95rem; }
   .domain-filter-wrap { inline-size: 100%; flex: 1 1 100%; }
   .search-input { font-size: 16px; }
+  .catalogue-team-note { margin-block-start: 0.25rem; margin-block-end: 1rem; padding: 0.72rem 0.95rem; }
   .catalogue-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .catalogue-controls .domain-pills { flex-wrap: nowrap; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; padding: 0.25rem 0.15rem 0.65rem; }
   .domain-pill-btn { flex-shrink: 0; min-block-size: 44px; }

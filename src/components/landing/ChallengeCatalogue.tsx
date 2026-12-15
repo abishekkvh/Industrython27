@@ -73,6 +73,13 @@ export function ChallengeCatalogue({
           </div>
         </div>
 
+        <div className="catalogue-team-note" role="note">
+          <span className="catalogue-team-note-badge">Team Composition</span>
+          <p>
+            Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
+          </p>
+        </div>
+
         <div className="catalogue-controls">
           <div className="domain-pills" role="group" aria-label="Filter problem statements by domain">
             <button
