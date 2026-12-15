@@ -76,7 +76,7 @@ export function ChallengeCatalogue({
         <div className="catalogue-team-note" role="note">
           <span className="catalogue-team-note-badge">Team Composition</span>
           <p>
-            Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
+            Mixed-gender teams (boys &amp; girls together) are welcome. Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
           </p>
         </div>
 

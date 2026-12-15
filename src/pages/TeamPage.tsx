@@ -145,7 +145,7 @@ export function TeamPage() {
           <div>
             <h2>Team Crew ({members.length} / {TEAM_RULES.maxConfirmedMembers} Confirmed)</h2>
             <span className="field-hint">
-              Only accepted members count toward the 4&ndash;6 member requirement. Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
+              Only accepted members count toward the 4&ndash;6 member requirement. Mixed-gender teams (boys &amp; girls together) are welcome; forming an interdisciplinary team is optional and subject to the selected problem statement.
             </span>
           </div>
           <div className="row-actions">

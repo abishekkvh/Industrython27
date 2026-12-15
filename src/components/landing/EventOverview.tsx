@@ -32,7 +32,7 @@ export function EventOverview() {
             <span className="bento-label">Team Size &amp; Mix</span>
             <h3 className="bento-value">4&ndash;6 Students</h3>
             <p className="bento-note">
-              Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
+              Mixed-gender teams (boys &amp; girls together) are welcome. Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
             </p>
           </article>
           <article className="bento-card bento-gold">

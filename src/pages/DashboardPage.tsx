@@ -181,7 +181,7 @@ export function DashboardPage() {
                     required
                   />
                   <span className="field-hint">
-                    You start as Team Leader and can invite teammates next. Forming an interdisciplinary team is optional and is subject to the problem statement of selection.
+                    You start as Team Leader and can invite teammates next. Mixed-gender teams (boys &amp; girls together) are welcome; forming an interdisciplinary team is optional and subject to the selected problem statement.
                   </span>
                 </div>
 
