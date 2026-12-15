@@ -5,10 +5,10 @@ import { profile, team, settings, member } from './fixtures';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { ProtectedStudentRoute } from '../components/auth/RouteGuards';
 const mock = vi.hoisted(() => ({
-  authChange: undefined as undefined | ((event:string,session:unknown)=>void), bundle: vi.fn(), settings: vi.fn(), session: vi.fn(), profile: vi.fn(), markRead: vi.fn(), channels: [] as Array<{name:string; handlers:Array<{filter:Record<string,string>; callback:(payload:unknown)=>void}>}>,
+  authChange: undefined as undefined | ((event:string,session:unknown)=>void), bundle: vi.fn(), settings: vi.fn(), session: vi.fn(), refreshSession: vi.fn(), profile: vi.fn(), markRead: vi.fn(), channels: [] as Array<{name:string; handlers:Array<{filter:Record<string,string>; callback:(payload:unknown)=>void}>}>,
 }));
 vi.mock('../lib/supabase', () => ({ supabase: {
-  auth: { getSession: mock.session, onAuthStateChange: (callback: (event:string, session:unknown)=>void) => { mock.authChange=callback; return {data:{subscription:{unsubscribe:vi.fn()}}}; } },
+  auth: { getSession: mock.session, refreshSession: mock.refreshSession, onAuthStateChange: (callback: (event:string, session:unknown)=>void) => { mock.authChange=callback; return {data:{subscription:{unsubscribe:vi.fn()}}}; } },
   channel: (name:string) => {
     const channel = { name, handlers: [] as Array<{filter:Record<string,string>; callback:(payload:unknown)=>void}> };
     mock.channels.push(channel);
@@ -74,5 +74,25 @@ describe('workspace hydration and recovery',()=>{
     render(<AuthProvider><Probe /></AuthProvider>); await waitFor(()=>expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew'));
     fireEvent.click(screen.getByRole('button',{name:'Read'}));await waitFor(()=>expect(mock.markRead).toHaveBeenCalled());
     expect(screen.getByTestId('unread')).toHaveTextContent('1');
+  });
+  it('silently refreshes an expired JWT and recovers the workspace without error',async()=>{
+    const freshSession={user:{id:'u1',email:profile.email},expires_at:Math.floor(Date.now()/1000)+3600};
+    mock.bundle.mockRejectedValueOnce({code:'PGRST301',message:'JWT expired'});
+    mock.refreshSession.mockResolvedValueOnce({data:{session:freshSession},error:null});
+    render(<AuthProvider><MemoryRouter><Routes><Route element={<ProtectedStudentRoute />}><Route path="/" element={<Probe />} /></Route></Routes></MemoryRouter></AuthProvider>);
+    await waitFor(()=>expect(screen.getByTestId('team')).toHaveTextContent('Sky Crew'));
+    expect(mock.refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Workspace unavailable')).not.toBeInTheDocument();
+  });
+  it('redirects to login instead of trapping users on JWT expired when refresh fails',async()=>{
+    const staleSession={user:{id:'u1',email:profile.email},expires_at:Math.floor(Date.now()/1000)-60};
+    mock.session.mockResolvedValueOnce({data:{session:staleSession},error:null});
+    mock.refreshSession.mockResolvedValueOnce({data:{session:null},error:new Error('Invalid Refresh Token')});
+    function LoginProbe() {
+      const { authError } = useAuth();
+      return <div>Login: {authError}</div>;
+    }
+    render(<AuthProvider><MemoryRouter initialEntries={['/']}><Routes><Route element={<ProtectedStudentRoute />}><Route path="/" element={<Probe />} /></Route><Route path="/login" element={<LoginProbe />} /></Routes></MemoryRouter></AuthProvider>);
+    await waitFor(()=>expect(screen.getByText(/Login: Your session expired\. Please sign in again\./)).toBeInTheDocument());
   });
 });

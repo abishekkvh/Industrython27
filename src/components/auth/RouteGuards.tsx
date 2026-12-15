@@ -16,10 +16,13 @@ function LoadingShell() {
 }
 
 function WorkspaceError() {
-  const { stateError, refreshUserState } = useAuth();
+  const { stateError, refreshUserState, logout } = useAuth();
   return <div className="portal-page"><main className="portal-main"><div className="portal-card" role="alert">
     <h2>Workspace unavailable</h2><p>{stateError}</p>
-    <button className="cta-yellow" onClick={() => void refreshUserState().catch(() => {})}>Retry loading</button>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+      <button className="cta-yellow" onClick={() => void refreshUserState().catch(() => {})}>Retry loading</button>
+      <button type="button" className="btn-soft" onClick={() => void logout().catch(() => {})}>Sign in again</button>
+    </div>
   </div></main></div>;
 }
 

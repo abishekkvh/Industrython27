@@ -48,6 +48,22 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const SESSION_REFRESH_BUFFER_MS = 60_000;
+
+function isJwtExpiredError(error: unknown): boolean {
+  const msg = getErrorMessage(error, '').toLowerCase();
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '').toLowerCase()
+      : '';
+  return (
+    code === 'pgrst301' ||
+    msg.includes('jwt expired') ||
+    msg.includes('invalid jwt') ||
+    msg.includes('token is expired')
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [stateError, setStateError] = useState<string | null>(null);
@@ -79,8 +95,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotifications([]);
   }, []);
 
+  const clearExpiredSession = useCallback(async () => {
+    await Promise.resolve(signOutUser()).catch(() => {});
+    hydratedUserId.current = null;
+    setSession(null);
+    resetUserBoundState();
+    setStateError(null);
+    setAuthError('Your session expired. Please sign in again.');
+    setLoading(false);
+  }, [resetUserBoundState]);
+
+  const resolveActiveSession = useCallback(async (): Promise<Session | null> => {
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      if (isJwtExpiredError(error)) {
+        await clearExpiredSession();
+        return null;
+      }
+      throw error;
+    }
+
+    const current = data.session;
+    const expiresAtMs = typeof current?.expires_at === 'number' ? current.expires_at * 1000 : null;
+    const needsRefresh = Boolean(
+      current &&
+        expiresAtMs !== null &&
+        expiresAtMs <= Date.now() + SESSION_REFRESH_BUFFER_MS &&
+        typeof supabase.auth.refreshSession === 'function'
+    );
+
+    if (!needsRefresh) return current;
+
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError || !refreshed.session) {
+      await clearExpiredSession();
+      return null;
+    }
+    return refreshed.session;
+  }, [clearExpiredSession]);
+
   const hydrateForUser = useCallback(
-    async (activeSession: Session | null) => {
+    async (activeSession: Session | null, allowJwtRetry = true) => {
       const version = ++hydrationVersion.current;
       try {
         const settings = await fetchEventSettings();
@@ -126,13 +182,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setNotifications(myNotifications);
         setStateError(null);
       } catch (error) {
+        if (
+          allowJwtRetry &&
+          activeSession &&
+          isJwtExpiredError(error) &&
+          typeof supabase?.auth?.refreshSession === 'function'
+        ) {
+          const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+          if (version !== hydrationVersion.current) return;
+          if (!refreshError && refreshed.session) {
+            setSession(refreshed.session);
+            await hydrateForUser(refreshed.session, false);
+            return;
+          }
+          await clearExpiredSession();
+          return;
+        }
+
+        if (activeSession && isJwtExpiredError(error)) {
+          if (version === hydrationVersion.current) await clearExpiredSession();
+          return;
+        }
+
         if (version === hydrationVersion.current) setStateError(getErrorMessage(error, 'Unable to load your workspace. Please retry.'));
         throw error;
       } finally {
         if (version === hydrationVersion.current) setLoading(false);
       }
     },
-    [resetUserBoundState]
+    [clearExpiredSession, resetUserBoundState]
   );
 
   const refreshUserState = useCallback(async () => {
@@ -140,11 +218,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await hydrateForUser(null);
       return;
     }
-    const { data, error } = await supabase.auth.getSession();
-    if (error) { setStateError(getErrorMessage(error, 'Unable to load session.')); throw error; }
-    setSession(data.session);
-    await hydrateForUser(data.session);
-  }, [hydrateForUser]);
+    const activeSession = await resolveActiveSession().catch((error) => {
+      setStateError(getErrorMessage(error, 'Unable to load session.'));
+      throw error;
+    });
+    setSession(activeSession);
+    await hydrateForUser(activeSession);
+  }, [hydrateForUser, resolveActiveSession]);
 
   useEffect(() => {
     let mounted = true;
@@ -159,12 +239,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const { data, error } = await supabase.auth.getSession();
-      if (error) { setStateError(getErrorMessage(error, 'Unable to load session.')); throw error; }
+      const activeSession = await resolveActiveSession().catch((error) => {
+        setStateError(getErrorMessage(error, 'Unable to load session.'));
+        throw error;
+      });
       if (!mounted) return;
-      setSession(data.session);
+      setSession(activeSession);
       // Hydration owns its error/loading state, including superseded requests.
-      await hydrateForUser(data.session).catch(() => {});
+      await hydrateForUser(activeSession).catch(() => {});
     };
 
     void init().catch((error) => {
@@ -191,7 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.subscription.unsubscribe();
     };
-  }, [hydrateForUser]);
+  }, [hydrateForUser, resolveActiveSession]);
 
   // Realtime subscription for persistent in-app notifications
   const activeUserId = session?.user?.id ?? null;
