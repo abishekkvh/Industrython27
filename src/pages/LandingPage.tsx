@@ -14,7 +14,7 @@ import { EventOverview } from '../components/landing/EventOverview';
 import { FlightPlan } from '../components/landing/FlightPlan';
 import { Footer } from '../components/landing/Footer';
 import { HeroSection } from '../components/landing/HeroSection';
-import { ChallengeDetailModal, ScheduleModal } from '../components/landing/LandingModals';
+import { ChallengeDetailModal } from '../components/landing/LandingModals';
 import { MobileTimelineSection } from '../components/landing/MobileTimelineSection';
 
 export function LandingPage() {
@@ -22,7 +22,6 @@ export function LandingPage() {
   const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
   const [resources, setResources] = useState<OfficialResource[]>(isSupabaseConfigured ? [] : DEFAULT_RESOURCES);
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
-  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [selectingPsId, setSelectingPsId] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -97,10 +96,10 @@ export function LandingPage() {
 
   return (
     <div className="landing-page-root">
-      <HeroSection onOpenSchedule={() => setScheduleOpen(true)} />
+      <HeroSection />
 
       <main id="main-content">
-        <MobileTimelineSection onOpenSchedule={() => setScheduleOpen(true)} />
+        <MobileTimelineSection />
         <EventOverview />
         <FlightPlan />
 
@@ -129,10 +128,6 @@ export function LandingPage() {
       <ChallengeDetailModal
         problem={inspectedProblem}
         onClose={() => setInspectedProblem(null)}
-      />
-      <ScheduleModal
-        open={scheduleOpen}
-        onClose={() => setScheduleOpen(false)}
       />
     </div>
   );

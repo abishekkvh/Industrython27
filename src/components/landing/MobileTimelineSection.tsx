@@ -1,8 +1,4 @@
-interface MobileTimelineSectionProps {
-  onOpenSchedule: () => void;
-}
-
-export function MobileTimelineSection({ onOpenSchedule }: MobileTimelineSectionProps) {
+export function MobileTimelineSection() {
   return (
     <section className="section mobile-timeline-section" aria-labelledby="mobile-timeline-heading">
       <div className="container">
@@ -58,9 +54,6 @@ export function MobileTimelineSection({ onOpenSchedule }: MobileTimelineSectionP
         </div>
 
         <div className="mobile-timeline-links">
-          <button type="button" className="btn-soft" onClick={onOpenSchedule}>
-            24-Hour Event Flow &rarr;
-          </button>
           <a href="#evaluation" className="btn-soft">
             100-Mark Rubric &rarr;
           </a>

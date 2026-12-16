@@ -4,11 +4,7 @@ import { EVENT_INFO } from '../../config/constants';
 import { useAuth } from '../../context/AuthContext';
 import { Navbar } from './Navbar';
 
-interface HeroSectionProps {
-  onOpenSchedule: () => void;
-}
-
-export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
+export function HeroSection() {
   const { user, profile, isAdmin, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const dashboardPath = isAdmin
@@ -131,9 +127,6 @@ export function HeroSection({ onOpenSchedule }: HeroSectionProps) {
                 {signingOut ? 'Signing out…' : 'Sign out'}
               </button>
             )}
-            <button type="button" className="cta-secondary" onClick={onOpenSchedule}>
-              <span>24-Hour Event Flow</span>
-            </button>
             <a href="#evaluation" className="cta-secondary">
               <span>100-Mark Rubric</span>
             </a>
