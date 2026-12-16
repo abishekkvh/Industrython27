@@ -1981,7 +1981,7 @@
 @media (max-width: 560px) { .workspace-dialog { padding: 1rem; } .review-crew { grid-template-columns: 1fr; } .workspace-dialog-actions > button { flex: 1 1 100%; } }
 @media (prefers-reduced-motion: no-preference) { .workspace-dialog[open] { animation: workspace-arrive 160ms ease-out; } @keyframes workspace-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } } }
 .change-request-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; margin-block-end: 1rem; }
-.workspace-create-form { display: flex; flex-direction: column; gap: 0.35rem; margin-block-start: 0.85rem; }
+.workspace-create-form { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; margin-block-start: 0.85rem; }
 .settings-trigger { padding: .3rem; inline-size: 38px; block-size: 38px; min-inline-size: 38px; }
 .invitations-panel { align-self: start; }
 .workspace-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }

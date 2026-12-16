@@ -108,7 +108,7 @@ export function NoTeamWorkspace() {
 
             <button
               type="submit"
-              className="cta-yellow btn-full"
+              className="btn-primary-blue"
               disabled={busy || !windowState.open}
             >
               {busy ? 'Creating Team…' : 'Create Team & Invite Members'}
@@ -144,7 +144,7 @@ export function NoTeamWorkspace() {
                   <div className="row-actions">
                     <button
                       type="button"
-                      className="cta-yellow"
+                      className="btn-primary-blue"
                       disabled={busy || !windowState.open}
                       onClick={() => void run(() => respondTeamInvitation(i.id, true))}
                     >
