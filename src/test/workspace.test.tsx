@@ -7,11 +7,12 @@ import { registrationReadiness } from '../lib/team';
 import { FinalRegistration } from '../components/portal/FinalRegistration';
 import { TeamSettings } from '../components/portal/TeamSettings';
 import { ChangeRequestForm } from '../components/portal/ChangeRequestForm';
+import { NoTeamWorkspace } from '../components/portal/NoTeamWorkspace';
 import { TeamPage } from '../pages/TeamPage';
-const mock = vi.hoisted(() => ({ auth: {} as Record<string, unknown>, finalize: vi.fn(), refresh: vi.fn(), disband: vi.fn(), transfer: vi.fn(), submitChange: vi.fn() }));
+const mock = vi.hoisted(() => ({ auth: {} as Record<string, unknown>, finalize: vi.fn(), refresh: vi.fn(), disband: vi.fn(), transfer: vi.fn(), submitChange: vi.fn(), createTeam: vi.fn() }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mock.auth }));
 vi.mock('../lib/supabase', () => ({ isSupabaseConfigured: false }));
-vi.mock('../services/api', () => ({ submitFinalRegistration: mock.finalize, disbandDraftTeam: mock.disband, transferLeadership: mock.transfer, submitChangeRequest: mock.submitChange, renameDraftTeam: vi.fn(), leaveTeam: vi.fn(), removeTeamMember: vi.fn(), fetchProblemStatements: vi.fn(), cancelTeamInvitation: vi.fn() }));
+vi.mock('../services/api', () => ({ submitFinalRegistration: mock.finalize, disbandDraftTeam: mock.disband, transferLeadership: mock.transfer, submitChangeRequest: mock.submitChange, createTeam: mock.createTeam, respondTeamInvitation: vi.fn(), renameDraftTeam: vi.fn(), leaveTeam: vi.fn(), removeTeamMember: vi.fn(), fetchProblemStatements: vi.fn(), cancelTeamInvitation: vi.fn() }));
 beforeEach(() => {
   vi.clearAllMocks(); mock.refresh.mockResolvedValue(undefined);
   mock.auth = { team: { ...team }, profile, user: { id: 'u1' }, members: [1,2,3,4].map(member), eventSettings: settings, teamInvitations: [], changeRequests: [], incomingInvitations: [], notifications: [], unreadCount: 0, refreshUserState: mock.refresh };
@@ -109,5 +110,13 @@ describe('unified team workspace', () => {
     expect(registrationReadiness(team, roster, ALL_PROBLEMS[0], settings, 'u1').every((c) => c.ready)).toBe(true);
     roster[3] = { ...roster[3], department_code: 'MCA', roll_number: '24MCA004', year_of_study: 3 };
     expect(registrationReadiness(team, roster, ALL_PROBLEMS[0], settings, 'u1').every((c) => c.ready)).toBe(false);
+  });
+  it('renders NoTeamWorkspace with clean Create Team form and creates a team', async () => {
+    mock.createTeam.mockResolvedValue({ ...team });
+    render(<NoTeamWorkspace />);
+    expect(screen.getByRole('heading', { name: 'Assemble your flight crew' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Team Name'), { target: { value: '  Cloud Nine  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Team & Invite Members' }));
+    await waitFor(() => expect(mock.createTeam).toHaveBeenCalledWith('Cloud Nine'));
   });
 });
