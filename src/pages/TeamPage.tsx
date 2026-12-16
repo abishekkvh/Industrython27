@@ -11,7 +11,7 @@ import { MissionJourney } from '../components/portal/MissionJourney';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DOMAIN_THEME_MAP } from '../data/problems';
-import { getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
+import { formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   fetchProblemStatements,
@@ -198,7 +198,7 @@ export function TeamPage() {
                 <strong className="crew-name">{m.full_name}</strong>
                 <span className="crew-roll">{m.roll_number}</span>
                 <span className="crew-meta">
-                  {m.department_code} &bull; {m.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+                  {m.department_code} &bull; {formatStudyYear(m.year_of_study)}
                   {m.section_code ? ` · Sec ${m.section_code}` : ''}
                 </span>
 

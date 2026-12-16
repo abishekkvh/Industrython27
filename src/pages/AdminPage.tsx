@@ -172,13 +172,18 @@ export function AdminPage() {
       const [email = '', roll = '', fullName = '', dept = '', sec = '', year = '2'] = line
         .split(',')
         .map((s) => s.trim());
+      const deptCode = dept.toUpperCase();
+      const parsedYear = Number(year);
+      const yearOfStudy = (
+        parsedYear === 1 || deptCode === 'MCA' ? 1 : parsedYear === 3 ? 3 : 2
+      ) as 1 | 2 | 3;
       return {
         email: normalizeEmail(email),
         roll_number: normalizeRollNumber(roll),
         full_name: fullName,
-        department_code: dept.toUpperCase(),
+        department_code: deptCode,
         section_code: sec.toUpperCase(),
-        year_of_study: (Number(year) === 3 ? 3 : 2) as 2 | 3,
+        year_of_study: yearOfStudy,
       };
     });
 

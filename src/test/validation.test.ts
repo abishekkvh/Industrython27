@@ -44,9 +44,11 @@ describe('Roll Number & Year Derivation', () => {
     expect(rollNumberSchema.safeParse('24IT9').success).toBe(true);
   });
 
-  it('derives year 3 for 24 prefix and year 2 for 25 prefix', () => {
+  it('derives year 3 for 24 prefix, year 2 for 25 prefix, and year 1 for 25 prefix in MCA', () => {
     expect(deriveYearFromRoll('24CS042')).toBe(3);
     expect(deriveYearFromRoll('25EEE10')).toBe(2);
+    expect(deriveYearFromRoll('25MCA001', 'MCA')).toBe(1);
+    expect(deriveYearFromRoll('24MCA001', 'MCA')).toBeNull();
     expect(deriveYearFromRoll('23CS001')).toBeNull();
     expect(deriveYearFromRoll('26CS001')).toBeNull();
   });
@@ -59,7 +61,7 @@ describe('Roll Number & Year Derivation', () => {
     expect(rollNumberSchema.safeParse('24-CS-01').success).toBe(false);
   });
 
-  it('validates complete academic profile schema', () => {
+  it('validates complete academic profile schema including MCA 1st year restriction', () => {
     expect(
       profileSchema.safeParse({
         full_name: 'Aaravinth S',
@@ -68,6 +70,24 @@ describe('Roll Number & Year Derivation', () => {
         section_code: 'A',
       }).success
     ).toBe(true);
+
+    expect(
+      profileSchema.safeParse({
+        full_name: 'Kavin M',
+        roll_number: '25MCA012',
+        department_code: 'MCA',
+        section_code: 'A',
+      }).success
+    ).toBe(true);
+
+    expect(
+      profileSchema.safeParse({
+        full_name: 'Kavin M',
+        roll_number: '24MCA012',
+        department_code: 'MCA',
+        section_code: 'A',
+      }).success
+    ).toBe(false);
 
     expect(
       profileSchema.safeParse({

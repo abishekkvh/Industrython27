@@ -6,7 +6,7 @@ export const EVENT_INFO = {
   institution: 'Mepco Schlenk Engineering College (Autonomous), Sivakasi',
   eventDateLabel: 'February 25–26, 2027',
   eventDateShort: 'FEB 25–26, 2027',
-  eligibilityLabel: '2nd & 3rd Year Students Only',
+  eligibilityLabel: '2nd & 3rd Year · 1st Year MCA',
   timezone: 'Asia/Kolkata',
 } as const;
 
@@ -51,6 +51,7 @@ export const DEFAULT_DEPARTMENTS: AcademicDepartment[] = [
   { code: 'CIVIL', name: 'Civil Engineering', is_active: true },
   { code: 'BME', name: 'Biomedical Engineering', is_active: true },
   { code: 'BT', name: 'Biotechnology', is_active: true },
+  { code: 'MCA', name: 'Master of Computer Applications', is_active: true },
 ];
 
 export const DEFAULT_SECTIONS: AcademicSection[] = [

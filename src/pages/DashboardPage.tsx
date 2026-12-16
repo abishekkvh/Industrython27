@@ -6,7 +6,7 @@ import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice'
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
-import { formatISTDateTime, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
+import { formatISTDateTime, formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { teamNameSchema } from '../lib/validation';
 import {
@@ -114,7 +114,7 @@ export function DashboardPage() {
           <div>
             <span className="workspace-meta-pill">
               {profile?.roll_number} &bull; {profile?.department_code} &bull;{' '}
-              {profile?.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+              {formatStudyYear(profile?.year_of_study)}
               {profile?.section_code ? ` · Sec ${profile.section_code}` : ''}
             </span>
             <h1>Hey, {profile?.full_name}</h1>

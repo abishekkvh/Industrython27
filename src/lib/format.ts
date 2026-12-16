@@ -1,5 +1,13 @@
 import { EVENT_INFO } from '../config/constants';
-import type { EventSettings, ProblemStatement, Team, TeamMemberView } from '../types/database';
+import type { EventSettings, ProblemStatement, StudyYear, Team, TeamMemberView } from '../types/database';
+
+export function formatStudyYear(
+  year: StudyYear | number | null | undefined,
+  style: 'long' | 'short' = 'long'
+): string {
+  const label = year === 1 ? '1st' : year === 3 ? '3rd' : '2nd';
+  return style === 'short' ? label : `${label} Year`;
+}
 
 export function getErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   let raw = '';

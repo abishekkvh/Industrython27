@@ -43,7 +43,7 @@ describe('patched Zod and React Hook Form onboarding integration', () => {
   });
   it('maps Zod issues into field errors and does not call the API for ineligible rolls', async () => {
     form(); fill('23CS001'); fireEvent.click(screen.getByRole('button', { name: 'Continue to Workspace' }));
-    expect(await screen.findByText('Roll number must start with 24 (3rd Year) or 25 (2nd Year) followed by alphanumeric characters.')).toBeInTheDocument();
+    expect(await screen.findByText('Roll number must start with 24 (3rd Year) or 25 (2nd Year / 1st Year MCA) followed by alphanumeric characters.')).toBeInTheDocument();
     expect(mock.save).not.toHaveBeenCalled();
   });
   it('preserves backend ownership errors and allows a corrected retry', async () => {

@@ -1,7 +1,7 @@
 import { useDialogViewport } from '../../hooks/useDialogViewport';
 import { useEffect, useRef, useState } from 'react';
 import { TEAM_RULES } from '../../config/constants';
-import { getErrorMessage } from '../../lib/format';
+import { formatStudyYear, getErrorMessage } from '../../lib/format';
 import { normalizeRollNumber, rollNumberSchema } from '../../lib/validation';
 import { lookupStudentByRoll, sendTeamInvitation } from '../../services/api';
 import type { InviteePreview } from '../../types/database';
@@ -188,7 +188,7 @@ export function InviteTeammateModal({
                 {preview.full_name} ({preview.roll_number})
               </strong>
               <span>
-                {preview.department_code} &bull; {preview.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+                {preview.department_code} &bull; {formatStudyYear(preview.year_of_study)}
                 {preview.section_code ? ` · Sec ${preview.section_code}` : ''}
                 {preview.already_in_team ? ' · Already in a team' : ' · Available'}
               </span>

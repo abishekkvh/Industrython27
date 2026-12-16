@@ -6,7 +6,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
-import { getErrorMessage } from '../lib/format';
+import { formatStudyYear, getErrorMessage } from '../lib/format';
 import { deriveYearFromRoll, normalizeRollNumber, profileSchema, type ProfileFormValues } from '../lib/validation';
 import { completeStudentProfile, fetchDepartments, fetchSections } from '../services/api';
 import type { AcademicDepartment, AcademicSection } from '../types/database';
@@ -33,6 +33,7 @@ export function CompleteProfilePage() {
     handleSubmit,
     watch,
     setValue,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -74,7 +75,8 @@ export function CompleteProfilePage() {
   }
 
   const watchedRoll = watch('roll_number') ?? '';
-  const derivedYear = deriveYearFromRoll(watchedRoll);
+  const watchedDept = watch('department_code') ?? '';
+  const derivedYear = deriveYearFromRoll(watchedRoll, watchedDept);
 
   const onSubmit = async (values: ProfileFormValues) => {
     setSubmitError(null);
@@ -99,7 +101,7 @@ export function CompleteProfilePage() {
         <span className="status-badge badge-pending">Quick Onboarding</span>
         <h1 className="onboarding-title">Set up your student card</h1>
         <p className="field-hint" style={{ fontSize: '0.88rem' }}>
-          Open to 2nd Year (<code>25...</code>) and 3rd Year (<code>24...</code>) Mepco students.
+          Open to 2nd Year (<code>25...</code>), 3rd Year (<code>24...</code>), and 1st Year MCA (<code>25...</code>) Mepco students.
         </p>
 
         <div className="onboarding-google-badge">
@@ -140,7 +142,7 @@ export function CompleteProfilePage() {
                 Roll Number
                 {derivedYear && (
                   <span className="year-pill-detected">
-                    {derivedYear === 3 ? '3rd Year' : '2nd Year'}
+                    {formatStudyYear(derivedYear)}
                   </span>
                 )}
               </label>
@@ -167,7 +169,15 @@ export function CompleteProfilePage() {
               <label htmlFor="profile-dept" className="field-label">
                 Department
               </label>
-              <select id="profile-dept" className="field-select" {...register('department_code')}>
+              <select
+                id="profile-dept"
+                className="field-select"
+                {...register('department_code', {
+                  onChange: () => {
+                    if (watchedRoll.trim()) void trigger('roll_number');
+                  },
+                })}
+              >
                 <option value="">Select department</option>
                 {departments.map((dept) => (
                   <option key={dept.code} value={dept.code}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { formatStudyYear } from '../../lib/format';
 import { FloatingPanel } from '../shared/FloatingPanel';
 import { WorkspaceDialog } from '../portal/WorkspaceDialog';
 import { NotificationBell } from './NotificationBell';
@@ -110,7 +111,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                     {profile?.roll_number && (
                       <div className="profile-dropdown-meta">
                         {profile.roll_number} &bull; {profile.department_code} &bull;{' '}
-                        {profile.year_of_study === 3 ? '3rd Year' : '2nd Year'}
+                        {formatStudyYear(profile.year_of_study)}
                         {profile.section_code ? ` · Sec ${profile.section_code}` : ''}
                       </div>
                     )}

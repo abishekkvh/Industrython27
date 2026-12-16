@@ -14,6 +14,7 @@ import type {
   OfficialResource,
   ProblemStatement,
   StudentProfile,
+  StudyYear,
   Team,
   TeamInvitationView,
   TeamMemberView,
@@ -240,7 +241,7 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
       email: String(sp.email ?? ''),
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
-      year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      year_of_study: (sp.year_of_study as StudyYear) ?? 2,
       is_suspended: sp.is_suspended === true,
       avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
@@ -451,7 +452,7 @@ export async function fetchAdminSnapshot(): Promise<{
       email: String(sp.email ?? ''),
       department_code: String(sp.department_code ?? ''),
       section_code: String(sp.section_code ?? ''),
-      year_of_study: (sp.year_of_study as 2 | 3) ?? 2,
+      year_of_study: (sp.year_of_study as StudyYear) ?? 2,
       is_suspended: sp.is_suspended === true,
       avatar_url: sp.avatar_url ? String(sp.avatar_url) : null,
     };
@@ -570,7 +571,7 @@ export async function adminImportRosterRows(
     full_name: string;
     department_code: string;
     section_code: string;
-    year_of_study: 2 | 3;
+    year_of_study: StudyYear;
   }[]
 ): Promise<number> {
   const client = requireSupabase();

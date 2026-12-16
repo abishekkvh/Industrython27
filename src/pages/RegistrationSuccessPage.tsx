@@ -4,7 +4,7 @@ import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice'
 import { EVENT_INFO } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS } from '../data/problems';
-import { formatISTDateTime } from '../lib/format';
+import { formatISTDateTime, formatStudyYear } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { fetchProblemStatements } from '../services/api';
 import type { ProblemStatement } from '../types/database';
@@ -82,7 +82,7 @@ export function RegistrationSuccessPage() {
                       {m.full_name} ({m.roll_number})
                     </strong>
                     <span>
-                      {m.department_code}-{m.section_code} &bull; {m.year_of_study} Year &bull;{' '}
+                      {m.department_code}-{m.section_code} &bull; {formatStudyYear(m.year_of_study)} &bull;{' '}
                       {m.role.toUpperCase()}
                     </span>
                   </div>

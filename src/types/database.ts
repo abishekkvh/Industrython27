@@ -28,7 +28,7 @@ export interface EvalCriterion {
   top: boolean;
 }
 
-export type StudyYear = 2 | 3;
+export type StudyYear = 1 | 2 | 3;
 
 export interface AcademicDepartment {
   code: string;

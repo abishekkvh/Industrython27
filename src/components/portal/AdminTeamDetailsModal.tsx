@@ -1,4 +1,4 @@
-import { formatISTDateTime } from '../../lib/format';
+import { formatISTDateTime, formatStudyYear } from '../../lib/format';
 import type { ProblemStatement, Team, TeamMemberView } from '../../types/database';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
@@ -78,7 +78,7 @@ export function AdminTeamDetailsModal({
                   </strong>
                   <span>
                     {m.department_code}-{m.section_code} &bull;{' '}
-                    {m.year_of_study === 3 ? '3rd' : '2nd'} Year &bull; {m.email}
+                    {formatStudyYear(m.year_of_study)} &bull; {m.email}
                   </span>
                 </div>
                 <span className={`status-badge ${m.role === 'leader' ? 'badge-draft' : 'badge-pending'}`}>
