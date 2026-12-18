@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { AdminTeamDetailsModal } from '../components/portal/AdminTeamDetailsModal';
+import { buildStudentsWorkbookSheets, buildTeamsWorkbookSheets } from '../lib/adminExports';
 import { downloadExcel } from '../lib/excel';
 import {
   downloadCsv,
@@ -247,9 +248,7 @@ export function AdminPage() {
 
   const exportTeamsExcel = () => {
     if (!snapshot) return;
-    downloadExcel('mepco-techsprint-teams.xlsx', [
-      { name: 'Teams', headers: teamExportHeaders, rows: getTeamExportRows() },
-    ]);
+    downloadExcel('mepco-techsprint-teams.xlsx', buildTeamsWorkbookSheets(snapshot));
   };
 
   const exportStudentsCsv = () => {
@@ -259,9 +258,7 @@ export function AdminPage() {
 
   const exportStudentsExcel = () => {
     if (!snapshot) return;
-    downloadExcel('mepco-techsprint-students.xlsx', [
-      { name: 'Students', headers: studentExportHeaders, rows: getStudentExportRows() },
-    ]);
+    downloadExcel('mepco-techsprint-students.xlsx', buildStudentsWorkbookSheets(snapshot));
   };
 
   if (!snapshot) return <PortalLayout><section className="portal-card">
