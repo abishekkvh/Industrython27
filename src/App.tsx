@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import {
   ProfileCompletedRoute,
@@ -6,6 +6,8 @@ import {
   ProtectedStudentRoute,
 } from './components/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
+import { isSupabaseConfigured } from './lib/supabase';
+import { recordSiteView } from './services/api';
 const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })));
 const CompleteProfilePage = lazy(() => import('./pages/CompleteProfilePage').then((module) => ({ default: module.CompleteProfilePage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
@@ -14,7 +16,25 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then((module) => ({ def
 const RegistrationSuccessPage = lazy(() => import('./pages/RegistrationSuccessPage').then((module) => ({ default: module.RegistrationSuccessPage })));
 const TeamPage = lazy(() => import('./pages/TeamPage').then((module) => ({ default: module.TeamPage })));
 
+const VIEW_SESSION_KEY = 'mepco_techsprint_view_recorded';
+let viewRecordedInMemory = false;
+
 export function App() {
+  useEffect(() => {
+    if (!isSupabaseConfigured || viewRecordedInMemory) return;
+    try {
+      if (window.sessionStorage.getItem(VIEW_SESSION_KEY) === '1') {
+        viewRecordedInMemory = true;
+        return;
+      }
+      window.sessionStorage.setItem(VIEW_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage access restrictions
+    }
+    viewRecordedInMemory = true;
+    void recordSiteView().catch(() => {});
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>

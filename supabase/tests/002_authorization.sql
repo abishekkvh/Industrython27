@@ -34,6 +34,7 @@ INSERT INTO security_rpc VALUES('public.is_team_leader(UUID)','SELECT public.is_
 INSERT INTO security_rpc VALUES('public.is_team_member(UUID)','SELECT public.is_team_member(NULL::UUID)',ARRAY['authenticated']::text[],'RLS helper','DEFINER');
 INSERT INTO security_rpc VALUES('public.leave_team(UUID)','SELECT public.leave_team(NULL::UUID)',ARRAY['authenticated']::text[],'eligible student','DEFINER');
 INSERT INTO security_rpc VALUES('public.lookup_student_by_roll(TEXT)','SELECT public.lookup_student_by_roll(NULL::TEXT)',ARRAY['authenticated']::text[],'eligible student','DEFINER');
+INSERT INTO security_rpc VALUES('public.record_site_view()','SELECT public.record_site_view()',ARRAY['anon','authenticated']::text[],'RLS helper','DEFINER');
 INSERT INTO security_rpc VALUES('public.mark_all_notifications_read()','SELECT public.mark_all_notifications_read()',ARRAY['authenticated']::text[],'verified account','DEFINER');
 INSERT INTO security_rpc VALUES('public.mark_notification_read(UUID)','SELECT public.mark_notification_read(NULL::UUID)',ARRAY['authenticated']::text[],'verified account','DEFINER');
 INSERT INTO security_rpc VALUES('public.remove_team_member(UUID, UUID)','SELECT public.remove_team_member(NULL::UUID,NULL::UUID)',ARRAY['authenticated']::text[],'eligible student','DEFINER');

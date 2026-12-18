@@ -158,6 +158,7 @@ export interface EventSettings {
   registration_enabled: boolean;
   registration_opens_at: string | null;
   registration_closes_at: string | null;
+  site_views?: number;
   updated_at: string;
 }
 

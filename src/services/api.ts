@@ -31,6 +31,12 @@ export async function fetchEventSettings(): Promise<EventSettings | null> {
   return data as EventSettings | null;
 }
 
+export async function recordSiteView(): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('record_site_view');
+  if (error) throw error;
+}
+
 export async function fetchDepartments(): Promise<AcademicDepartment[]> {
   if (!supabase) return DEFAULT_DEPARTMENTS;
   const { data, error } = await supabase

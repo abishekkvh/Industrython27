@@ -27,13 +27,15 @@ it('opens team details popup with members and PS on clicking a team without G-Fo
     memberships:roster,
     changeRequests:[],
     auditLogs:[],
-    settings,
+    settings:{...settings,site_views:42},
     resources:[],
     problems:[ALL_PROBLEMS[0]],
   });
 
   render(<MemoryRouter><AdminPage /></MemoryRouter>);
   const teamBtn=await screen.findByRole('button',{name:registeredTeam.team_code});
+  expect(screen.getByText('No. of Views')).toBeInTheDocument();
+  expect(screen.getByText('42')).toBeInTheDocument();
   fireEvent.click(teamBtn);
 
   expect(screen.getByRole('heading',{name:`${registeredTeam.team_code} · ${registeredTeam.team_name}`})).toBeInTheDocument();

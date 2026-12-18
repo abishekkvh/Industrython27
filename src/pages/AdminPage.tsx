@@ -351,6 +351,10 @@ export function AdminPage() {
           <span>Pending Requests</span>
           <strong>{pendingReqCount}</strong>
         </div>
+        <div className="admin-stat-card">
+          <span>No. of Views</span>
+          <strong>{(snapshot?.settings?.site_views ?? 0).toLocaleString('en-IN')}</strong>
+        </div>
       </div>
 
       <div className="admin-tabs" role="tablist">
