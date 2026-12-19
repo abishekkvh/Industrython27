@@ -104,10 +104,12 @@ describe('unified team workspace', () => {
     expect(screen.getByRole('heading', { name: 'Registration Confirmed' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Download confirmation/i })).not.toBeInTheDocument();
   });
-  it('treats 1st-year MCA (25... prefix) as eligible in registration readiness', () => {
+  it('treats 1st-year MCA (26... prefix) as eligible in registration readiness', () => {
     const roster = [1, 2, 3, 4].map(member);
-    roster[3] = { ...roster[3], department_code: 'MCA', roll_number: '25MCA004', year_of_study: 1 };
+    roster[3] = { ...roster[3], department_code: 'MCA', roll_number: '26MCA004', year_of_study: 1 };
     expect(registrationReadiness(team, roster, ALL_PROBLEMS[0], settings, 'u1').every((c) => c.ready)).toBe(true);
+    roster[3] = { ...roster[3], department_code: 'MCA', roll_number: '25MCA004', year_of_study: 1 };
+    expect(registrationReadiness(team, roster, ALL_PROBLEMS[0], settings, 'u1').every((c) => c.ready)).toBe(false);
     roster[3] = { ...roster[3], department_code: 'MCA', roll_number: '24MCA004', year_of_study: 3 };
     expect(registrationReadiness(team, roster, ALL_PROBLEMS[0], settings, 'u1').every((c) => c.ready)).toBe(false);
   });

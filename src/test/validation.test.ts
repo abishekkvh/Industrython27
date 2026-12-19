@@ -37,31 +37,34 @@ describe('College Email Domain Validation', () => {
 });
 
 describe('Roll Number & Year Derivation', () => {
-  it('normalizes and accepts valid 2nd and 3rd year roll numbers', () => {
+  it('normalizes and accepts valid 2nd, 3rd year, and 1st year MCA roll numbers', () => {
     expect(normalizeRollNumber(' 24cs042 ')).toBe('24CS042');
     expect(rollNumberSchema.safeParse('24CS042').success).toBe(true);
     expect(rollNumberSchema.safeParse('25ECE18').success).toBe(true);
+    expect(rollNumberSchema.safeParse('26MCA001').success).toBe(true);
     expect(rollNumberSchema.safeParse('24IT9').success).toBe(true);
   });
 
-  it('derives year 3 for 24 prefix, year 2 for 25 prefix, and year 1 for 25 prefix in MCA', () => {
+  it('derives year 3 for 24 prefix, year 2 for 25 prefix, and year 1 for 26 prefix in MCA', () => {
     expect(deriveYearFromRoll('24CS042')).toBe(3);
     expect(deriveYearFromRoll('25EEE10')).toBe(2);
-    expect(deriveYearFromRoll('25MCA001', 'MCA')).toBe(1);
+    expect(deriveYearFromRoll('26MCA001', 'MCA')).toBe(1);
+    expect(deriveYearFromRoll('25MCA001', 'MCA')).toBeNull();
     expect(deriveYearFromRoll('24MCA001', 'MCA')).toBeNull();
     expect(deriveYearFromRoll('23CS001')).toBeNull();
     expect(deriveYearFromRoll('26CS001')).toBeNull();
+    expect(deriveYearFromRoll('26CS001', 'CSE')).toBeNull();
   });
 
-  it('rejects 1st year, 4th year, and malformed roll numbers', () => {
+  it('rejects ineligible prefixes and malformed roll numbers', () => {
     expect(rollNumberSchema.safeParse('23CS001').success).toBe(false);
-    expect(rollNumberSchema.safeParse('26CS001').success).toBe(false);
+    expect(rollNumberSchema.safeParse('27CS001').success).toBe(false);
     expect(rollNumberSchema.safeParse('24').success).toBe(false);
     expect(rollNumberSchema.safeParse('24CS001234').success).toBe(false);
     expect(rollNumberSchema.safeParse('24-CS-01').success).toBe(false);
   });
 
-  it('validates complete academic profile schema including MCA 1st year restriction', () => {
+  it('validates complete academic profile schema including MCA 1st year (26...) restriction', () => {
     expect(
       profileSchema.safeParse({
         full_name: 'Aaravinth S',
@@ -74,7 +77,7 @@ describe('Roll Number & Year Derivation', () => {
     expect(
       profileSchema.safeParse({
         full_name: 'Kavin M',
-        roll_number: '25MCA012',
+        roll_number: '26MCA012',
         department_code: 'MCA',
         section_code: 'A',
       }).success
@@ -83,8 +86,26 @@ describe('Roll Number & Year Derivation', () => {
     expect(
       profileSchema.safeParse({
         full_name: 'Kavin M',
+        roll_number: '25MCA012',
+        department_code: 'MCA',
+        section_code: 'A',
+      }).success
+    ).toBe(false);
+
+    expect(
+      profileSchema.safeParse({
+        full_name: 'Kavin M',
         roll_number: '24MCA012',
         department_code: 'MCA',
+        section_code: 'A',
+      }).success
+    ).toBe(false);
+
+    expect(
+      profileSchema.safeParse({
+        full_name: 'Arjun P',
+        roll_number: '26CS001',
+        department_code: 'CSE',
         section_code: 'A',
       }).success
     ).toBe(false);

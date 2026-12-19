@@ -19,11 +19,11 @@ export const AUTH_CONFIG = {
 
 /**
  * Provisional roll number pattern.
- * Must start with 24 (Third Year) or 25 (Second Year), 3 to 8 alphanumeric chars total.
+ * Must start with 24 (Third Year), 25 (Second Year), or 26 (First Year MCA), 3 to 8 alphanumeric chars total.
  * Kept centralized because exact institutional roll number format should be confirmed by organizers.
  */
 export const ROLL_NUMBER_CONFIG = {
-  pattern: /^(24|25)[A-Z0-9]{1,6}$/,
+  pattern: /^(24|25|26)[A-Z0-9]{1,6}$/,
   maxLength: 8,
   prefixToYear: {
     '24': 3 as const,

@@ -101,7 +101,7 @@ export function CompleteProfilePage() {
         <span className="status-badge badge-pending">Quick Onboarding</span>
         <h1 className="onboarding-title">Set up your student card</h1>
         <p className="field-hint" style={{ fontSize: '0.88rem' }}>
-          Open to 2nd Year (<code>25...</code>), 3rd Year (<code>24...</code>), and 1st Year MCA (<code>25...</code>) Mepco students.
+          Open to 2nd Year (<code>25...</code>), 3rd Year (<code>24...</code>), and 1st Year MCA (<code>26...</code>) Mepco students.
         </p>
 
         <div className="onboarding-google-badge">
@@ -153,7 +153,7 @@ export function CompleteProfilePage() {
                 spellCheck={false}
                 type="text"
                 className="field-input"
-                placeholder="e.g., 24BCS161 or 25ECE042"
+                placeholder="e.g., 24BCS161, 25ECE042, or 26MCA001"
                 {...register('roll_number', {
                   onChange: (e) => {
                     setValue('roll_number', normalizeRollNumber(e.target.value), { shouldValidate: true });

@@ -25,11 +25,11 @@ export function normalizeRollNumber(raw: string): string {
 export function deriveYearFromRoll(rawRoll: string, departmentCode?: string): StudyYear | null {
   const normalized = normalizeRollNumber(rawRoll);
   if (!ROLL_NUMBER_CONFIG.pattern.test(normalized)) return null;
-  const prefix = normalized.slice(0, 2) as keyof typeof ROLL_NUMBER_CONFIG.prefixToYear;
+  const prefix = normalized.slice(0, 2);
   if (departmentCode === 'MCA') {
-    return prefix === '25' ? 1 : null;
+    return prefix === '26' ? 1 : null;
   }
-  return ROLL_NUMBER_CONFIG.prefixToYear[prefix] ?? null;
+  return ROLL_NUMBER_CONFIG.prefixToYear[prefix as keyof typeof ROLL_NUMBER_CONFIG.prefixToYear] ?? null;
 }
 
 export const emailSchema = z
@@ -48,7 +48,7 @@ export const rollNumberSchema = z
     message: `Roll number must be 3 to ${ROLL_NUMBER_CONFIG.maxLength} characters.`,
   })
   .refine((val) => ROLL_NUMBER_CONFIG.pattern.test(val), {
-    message: 'Roll number must start with 24 (3rd Year) or 25 (2nd Year / 1st Year MCA) followed by alphanumeric characters.',
+    message: 'Roll number must start with 24 (3rd Year), 25 (2nd Year), or 26 (1st Year MCA) followed by alphanumeric characters.',
   });
 
 export const profileSchema = z
@@ -64,11 +64,18 @@ export const profileSchema = z
     section_code: z.string().min(1, 'Select your section.'),
   })
   .superRefine((values, ctx) => {
-    if (values.department_code === 'MCA' && !normalizeRollNumber(values.roll_number).startsWith('25')) {
+    const roll = normalizeRollNumber(values.roll_number);
+    if (values.department_code === 'MCA' && !roll.startsWith('26')) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['roll_number'],
-        message: 'MCA eligibility is open to 1st Year (25...) students only.',
+        message: 'MCA eligibility is open to 1st Year (26...) students only.',
+      });
+    } else if (values.department_code && values.department_code !== 'MCA' && roll.startsWith('26')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['roll_number'],
+        message: 'Roll numbers starting with 26 are valid for 1st Year MCA only. 2nd & 3rd Year students must start with 25 or 24.',
       });
     }
   });

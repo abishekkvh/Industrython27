@@ -228,13 +228,15 @@ SELECT public.test_fails(format('SELECT public.cancel_team_invitation(%L)',gen_r
 SELECT public.test_fails(format('SELECT public.leave_team(%L)',:'window_team'), 'window');
 SELECT public.test_assert((SELECT count(*)=15 FROM pg_tables WHERE schemaname='public' AND rowsecurity), 'RLS retained on every application table');
 
--- MCA department supports 1st Year (25...) only and blocks 24...
+-- MCA department supports 1st Year (26...) only and blocks 24.../25... (and blocks 26... for BE/BTech)
 RESET ROLE;
 UPDATE public.event_settings SET registration_enabled=true WHERE id=1;
 SET ROLE authenticated;
 SELECT public.test_login(26);
 SELECT public.test_fails($q$SELECT public.complete_student_profile('MCA Third','24MCA026','MCA','A')$q$, '1st Year');
-SELECT public.complete_student_profile('MCA First','25MCA026','MCA','A');
+SELECT public.test_fails($q$SELECT public.complete_student_profile('MCA Second','25MCA026','MCA','A')$q$, '1st Year');
+SELECT public.test_fails($q$SELECT public.complete_student_profile('CSE First','26CS026','CSE','A')$q$, '24 or 25');
+SELECT public.complete_student_profile('MCA First','26MCA026','MCA','A');
 SELECT public.test_assert((SELECT year_of_study=1 AND department_code='MCA' FROM public.student_profiles WHERE id=public.test_user(26)), 'MCA 1st year profile saved');
 SELECT (public.create_team('MCA Sprint')).id AS mca_team \gset
 SELECT public.test_assert(EXISTS(SELECT 1 FROM public.teams WHERE id=:'mca_team'), 'MCA 1st year student can create a team');

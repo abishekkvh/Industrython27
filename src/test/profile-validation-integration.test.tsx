@@ -43,7 +43,7 @@ describe('patched Zod and React Hook Form onboarding integration', () => {
   });
   it('maps Zod issues into field errors and does not call the API for ineligible rolls', async () => {
     form(); fill('23CS001'); fireEvent.click(screen.getByRole('button', { name: 'Continue to Workspace' }));
-    expect(await screen.findByText('Roll number must start with 24 (3rd Year) or 25 (2nd Year / 1st Year MCA) followed by alphanumeric characters.')).toBeInTheDocument();
+    expect(await screen.findByText('Roll number must start with 24 (3rd Year), 25 (2nd Year), or 26 (1st Year MCA) followed by alphanumeric characters.')).toBeInTheDocument();
     expect(mock.save).not.toHaveBeenCalled();
   });
   it('preserves backend ownership errors and allows a corrected retry', async () => {
@@ -57,7 +57,9 @@ describe('patched Zod and React Hook Form onboarding integration', () => {
   it('retains transformed values, issue paths and strict scalar boundaries', () => {
     expect(rollNumberSchema.parse(' 24 cs001 ')).toBe('24CS001');
     expect(teamNameSchema.parse({ team_name: '  Flight Crew  ' })).toEqual({ team_name: 'Flight Crew' });
-    for (const roll of ['24', '24CS00000', '26CS001', [], {}, null]) expect(rollNumberSchema.safeParse(roll).success).toBe(false);
+    for (const roll of ['24', '24CS00000', '23CS001', [], {}, null]) expect(rollNumberSchema.safeParse(roll).success).toBe(false);
+    expect(profileSchema.safeParse({ full_name: 'Student One', roll_number: '26CS001', department_code: 'CSE', section_code: 'A' }).success).toBe(false);
+    expect(profileSchema.safeParse({ full_name: 'Student MCA', roll_number: '26MCA001', department_code: 'MCA', section_code: 'A' }).success).toBe(true);
     const result = profileSchema.safeParse({ full_name: 'A', roll_number: '23CS001', department_code: '', section_code: '' });
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues.map(issue => issue.path[0])).toEqual(expect.arrayContaining(['full_name', 'roll_number', 'department_code', 'section_code']));
