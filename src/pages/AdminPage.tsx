@@ -221,17 +221,20 @@ export function AdminPage() {
     }
   };
 
+  const activeTeams = useMemo(
+    () => (snapshot?.teams ?? []).filter((t) => t.status !== 'cancelled'),
+    [snapshot?.teams]
+  );
+
   const getTeamExportRows = () =>
-    snapshot
-      ? snapshot.teams.map((t) => [
-          t.team_code,
-          t.team_name,
-          t.status,
-          t.member_count,
-          t.selected_ps_id ?? '',
-          formatISTDateTime(t.registered_at),
-        ])
-      : [];
+    activeTeams.map((t) => [
+      t.team_code,
+      t.team_name,
+      t.status,
+      t.member_count,
+      t.selected_ps_id ?? '',
+      formatISTDateTime(t.registered_at),
+    ]);
 
   const teamExportHeaders = [
     'Team Code',
@@ -287,11 +290,11 @@ export function AdminPage() {
 
   const teamsIndexed = useMemo(
     () =>
-      (snapshot?.teams ?? []).map((t) => ({
+      activeTeams.map((t) => ({
         team: t,
         haystack: `${t.team_code} ${t.team_name} ${t.status} ${t.selected_ps_id ? `#${String(t.selected_ps_id).padStart(2, '0')}` : ''}`.toLowerCase(),
       })),
-    [snapshot?.teams]
+    [activeTeams]
   );
 
   const studentsIndexed = useMemo(
@@ -305,8 +308,8 @@ export function AdminPage() {
 
   const q = searchQuery.trim().toLowerCase();
   const filteredTeams = useMemo(
-    () => (q ? teamsIndexed.filter((item) => item.haystack.includes(q)).map((item) => item.team) : snapshot?.teams ?? []),
-    [teamsIndexed, snapshot?.teams, q]
+    () => (q ? teamsIndexed.filter((item) => item.haystack.includes(q)).map((item) => item.team) : activeTeams),
+    [teamsIndexed, activeTeams, q]
   );
   const filteredStudents = useMemo(
     () => (q ? studentsIndexed.filter((item) => item.haystack.includes(q)).map((item) => item.student) : snapshot?.students ?? []),
@@ -320,11 +323,11 @@ export function AdminPage() {
     </>}
   </section></PortalLayout>;
 
-  const registeredCount = snapshot?.teams.filter((t) => t.status === 'registered').length ?? 0;
+  const registeredCount = activeTeams.filter((t) => t.status === 'registered').length;
   const pendingReqCount =
     snapshot?.changeRequests.filter((r) => r.status === 'pending').length ?? 0;
   const selectedTeam = selectedTeamId
-    ? snapshot.teams.find((t) => t.id === selectedTeamId) ?? null
+    ? activeTeams.find((t) => t.id === selectedTeamId) ?? null
     : null;
   const selectedTeamMembers = selectedTeam
     ? snapshot.memberships.filter((m) => m.team_id === selectedTeam.id)
@@ -378,7 +381,7 @@ export function AdminPage() {
         </div>
         <div className="admin-stat-card">
           <span>Total Teams</span>
-          <strong>{snapshot?.teams.length ?? 0}</strong>
+          <strong>{activeTeams.length}</strong>
         </div>
         <div className="admin-stat-card">
           <span>Registered Teams</span>

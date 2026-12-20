@@ -76,15 +76,16 @@ export function buildTeamsWorkbookSheets(data: AdminExportData): ExcelSheet[] {
   const problemMap = buildProblemMap(data.problems);
   const membersByTeam = groupMembershipsByTeam(data.memberships);
 
-  const sortedTeams = [...data.teams].sort((a, b) => {
-    const orderDiff = TEAM_STATUS_ORDER[a.status] - TEAM_STATUS_ORDER[b.status];
-    if (orderDiff !== 0) return orderDiff;
-    return a.team_code.localeCompare(b.team_code);
-  });
+  const sortedTeams = data.teams
+    .filter((t) => t.status !== 'cancelled')
+    .sort((a, b) => {
+      const orderDiff = TEAM_STATUS_ORDER[a.status] - TEAM_STATUS_ORDER[b.status];
+      if (orderDiff !== 0) return orderDiff;
+      return a.team_code.localeCompare(b.team_code);
+    });
 
   const registeredTeams = sortedTeams.filter((t) => t.status === 'registered');
   const draftTeams = sortedTeams.filter((t) => t.status === 'draft');
-  const cancelledTeams = sortedTeams.filter((t) => t.status === 'cancelled');
 
   // Sheet 1: Registered Teams (Visual grouped view with vertical merged cells per team)
   const groupedHeaders = [
@@ -471,7 +472,7 @@ export function buildTeamsWorkbookSheets(data: AdminExportData): ExcelSheet[] {
     {
       name: 'All Teams Summary',
       title: `${EVENT_INFO.title.toUpperCase()} — ALL TEAMS SUMMARY`,
-      subtitle: `Registered: ${registeredTeams.length} | Draft: ${draftTeams.length} | Cancelled: ${cancelledTeams.length} | Exported: ${exportedAtIST} IST`,
+      subtitle: `Registered: ${registeredTeams.length} | Draft: ${draftTeams.length} | Exported: ${exportedAtIST} IST`,
       headers: summaryHeaders,
       rows: summaryRows,
       autoFilter: true,

@@ -545,10 +545,12 @@ export async function fetchAdminSnapshot(): Promise<{
   const counts = new Map<string, number>();
   memberships.forEach((m) => counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1));
 
-  const enrichedTeams = ((teams as Team[]) ?? []).map((t) => ({
-    ...t,
-    member_count: counts.get(t.id) ?? 0,
-  }));
+  const enrichedTeams = ((teams as Team[]) ?? [])
+    .filter((t) => t.status !== 'cancelled')
+    .map((t) => ({
+      ...t,
+      member_count: counts.get(t.id) ?? 0,
+    }));
 
   const enrichedRequests = (changeRequests ?? []).map((r: Record<string, unknown>) => {
     const teamRel = r.teams as { team_code?: string; team_name?: string } | null;

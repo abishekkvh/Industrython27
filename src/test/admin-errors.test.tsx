@@ -18,12 +18,13 @@ it('replaces false empty admin state with an error and retry',async()=>{
   expect(screen.getByRole('button',{name:'Export Students Excel'})).toBeInTheDocument();
 });
 
-it('opens team details popup with members and PS on clicking a team without G-Form status',async()=>{
+it('opens team details popup with members and PS on clicking a team without G-Form status and excludes cancelled teams',async()=>{
   const registeredTeam={...team,status:'registered' as const,member_count:2};
+  const cancelledTeam={...team,id:'team-cancelled',team_code:'IND27-0016',team_name:'Quantum Builders',status:'cancelled' as const,member_count:0};
   const roster=[member(1),member(2)];
   mock.snapshot.mockResolvedValue({
     students:[],
-    teams:[registeredTeam],
+    teams:[registeredTeam,cancelledTeam],
     memberships:roster,
     changeRequests:[],
     auditLogs:[],
@@ -34,6 +35,9 @@ it('opens team details popup with members and PS on clicking a team without G-Fo
 
   render(<MemoryRouter><AdminPage /></MemoryRouter>);
   const teamBtn=await screen.findByRole('button',{name:registeredTeam.team_code});
+  expect(screen.queryByText('Quantum Builders')).not.toBeInTheDocument();
+  expect(screen.queryByText('CANCELLED')).not.toBeInTheDocument();
+  expect(screen.getByText('Total Teams').closest('.admin-stat-card')).toHaveTextContent('1');
   expect(screen.getByText('No. of Views')).toBeInTheDocument();
   expect(screen.getByText('42')).toBeInTheDocument();
   fireEvent.click(teamBtn);
