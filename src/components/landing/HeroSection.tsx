@@ -131,6 +131,21 @@ export function HeroSection() {
               <span>100-Mark Rubric</span>
             </a>
           </div>
+
+          <div className="hero-inclusive-card" role="note" aria-label="Team composition policy">
+            <span className="hero-inclusive-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+                <circle cx="13" cy="14" r="4.2" fill="#2563EB" />
+                <path d="M6.5 27.5C7 22.8 9.6 20.5 13 20.5C16.4 20.5 19 22.8 19.5 27.5" fill="#60A5FA" />
+                <circle cx="23.5" cy="13.5" r="4" fill="#D97706" />
+                <path d="M17.5 27.5C18 23.1 20.4 20.8 23.5 20.8C26.6 20.8 29 23.1 29.5 27.5" fill="#F6D258" />
+              </svg>
+            </span>
+            <div className="hero-inclusive-copy">
+              <span className="hero-inclusive-badge">Inclusive Teams</span>
+              <strong>Mixed-gender teams (boys &amp; girls together) are welcome</strong>
+            </div>
+          </div>
         </div>
 
         <div className="hero-widgets-pair">
@@ -169,19 +184,28 @@ export function HeroSection() {
             <p className="date-caption">3 Rounds &bull; Save the dates!</p>
           </aside>
 
-          <aside className="hero-mentor-widget" aria-label="Hackathon Quick Highlights">
+          <aside className="hero-mentor-widget" aria-label="Team Composition and Mentorship">
             <div className="mentor-device-frame">
-              <div className="mentor-device-notch" aria-hidden="true" />
-              <div className="mentor-avatar-badge">
-                <svg width="52" height="52" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <circle cx="32" cy="32" r="28" fill="#F8D44C" />
-                  <circle cx="32" cy="24" r="9" fill="#182644" />
-                  <path d="M16 50C18 39 24 35 32 35C40 35 46 39 48 50" fill="#182644" />
-                  <path d="M22 22C22 15 26 12 32 12C38 12 42 15 42 22" stroke="#D93D3D" strokeWidth="3.5" strokeLinecap="round" />
-                </svg>
-              </div>
-              <div className="mentor-controls">
-                <span className="ctrl-pill">4&ndash;6 members</span>
+              <div className="hero-team-mix-card">
+                <div className="hero-team-mix-header">
+                  <span className="hero-timeline-spark" aria-hidden="true">✦</span>
+                  <span>TEAM POLICY</span>
+                </div>
+                <div className="hero-team-mix-body">
+                  <div className="mentor-avatar-badge">
+                    <svg width="46" height="46" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                      <circle cx="32" cy="32" r="28" fill="#EEF4FF" />
+                      <circle cx="23.5" cy="24" r="6.5" fill="#2563EB" />
+                      <path d="M12.5 43.5C13.5 36 17.5 32.5 23.5 32.5C29.5 32.5 33.5 36 34.5 43.5" fill="#60A5FA" />
+                      <circle cx="40.5" cy="23.5" r="6.2" fill="#D97706" />
+                      <path d="M30 43.5C31 36.2 34.7 32.7 40.5 32.7C46.3 32.7 50 36.2 51 43.5" fill="#F6D258" />
+                    </svg>
+                  </div>
+                  <span className="ctrl-pill">4&ndash;6 members</span>
+                  <p className="hero-team-mix-text">
+                    Mixed-gender teams (boys &amp; girls together) are welcome
+                  </p>
+                </div>
               </div>
             </div>
             <p className="mentor-caption">Industry mentors<br />guide your build!</p>
