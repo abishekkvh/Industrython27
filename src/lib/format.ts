@@ -22,14 +22,24 @@ export function getErrorMessage(err: unknown, fallback = 'Something went wrong. 
   const msg = raw.trim();
   if (!msg) return fallback;
 
-  if (msg.includes('teams_team_name') || msg.toLowerCase().includes('unique constraint') && msg.toLowerCase().includes('team_name')) {
+  if (
+    msg.includes('uq_active_team_name_ci') ||
+    msg.includes('teams_team_name') ||
+    (msg.toLowerCase().includes('unique constraint') && msg.toLowerCase().includes('team_name'))
+  ) {
     return 'A team with this name already exists. Please choose a different team name.';
   }
   if (msg.includes('student_profiles_roll_number')) {
     return 'This roll number is already registered with another student account.';
   }
-  if (msg.includes('team_invitations_team_id_invited_student_id')) {
+  if (
+    msg.includes('uq_pending_invite_per_team_student') ||
+    msg.includes('team_invitations_team_id_invited_student_id')
+  ) {
     return 'This student already has a pending invitation from your team.';
+  }
+  if (msg.toLowerCase().includes('permission denied for table')) {
+    return 'Your session expired or lacks permission. Please sign in again.';
   }
   return msg;
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { formatISTDateTime, getErrorMessage } from '../../lib/format';
 import { REGISTRATION_DECLARATION, registrationReadiness } from '../../lib/team';
 import { submitFinalRegistration } from '../../services/api';
@@ -15,6 +16,7 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const { showSuccess, showError } = useToast();
   if (!team) return null;
   const pending = teamInvitations.filter(i => i.status === 'pending').length;
   const checks = registrationReadiness(team, members, problem, eventSettings, profile?.id);
@@ -26,7 +28,12 @@ export function FinalRegistration({ problem }: { problem: ProblemStatement | nul
       await submitFinalRegistration(team.id, REGISTRATION_DECLARATION, cancelInvites);
       await refreshUserState();
       setReview(false);
-    } catch (err) { setError(getErrorMessage(err, 'Unable to finalize registration.')); }
+      showSuccess('Registration Confirmed!', `${team.team_name} is officially registered and locked.`);
+    } catch (err) {
+      const message = getErrorMessage(err, 'Unable to finalize registration.');
+      setError(message);
+      showError('Registration Failed', message);
+    }
     finally { inFlight.current = false; setBusy(false); }
   };
   if (team.status === 'registered') return <section className="portal-card dash-col-5 registration-confirmed" role="status">

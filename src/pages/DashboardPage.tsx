@@ -5,6 +5,7 @@ import { MissionJourney } from '../components/portal/MissionJourney';
 import { SubmissionFormNotice } from '../components/portal/SubmissionFormNotice';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
 import { formatISTDateTime, formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -28,6 +29,7 @@ export function DashboardPage() {
     changeRequests,
     refreshUserState,
   } = useAuth();
+  const { showSuccess, showInfo, showError } = useToast();
   const navigate = useNavigate();
 
   const [teamName, setTeamName] = useState('');
@@ -80,9 +82,12 @@ export function DashboardPage() {
     try {
       await createTeam(parsed.data.team_name);
       await refreshUserState();
+      showSuccess('Team Created!', `"${parsed.data.team_name}" is ready — invite your crew next.`);
       navigate('/team');
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to create team. Please try again.'));
+      const message = getErrorMessage(err, 'Unable to create team. Please try again.');
+      setErrorMsg(message);
+      showError('Could Not Create Team', message);
     } finally {
       setCreating(false);
     }
@@ -95,9 +100,17 @@ export function DashboardPage() {
     try {
       await respondTeamInvitation(invitationId, accept);
       await refreshUserState();
-      setInfoMsg(accept ? 'Joined team successfully!' : 'Invitation declined.');
+      const text = accept ? 'Joined team successfully!' : 'Invitation declined.';
+      setInfoMsg(text);
+      if (accept) {
+        showSuccess('Joined Team!', 'You are now a confirmed team member.');
+      } else {
+        showInfo('Invitation Declined', 'The invitation was declined.');
+      }
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to respond to invitation.'));
+      const message = getErrorMessage(err, 'Unable to respond to invitation.');
+      setErrorMsg(message);
+      showError('Invitation Action Failed', message);
     } finally {
       setRespondingId(null);
     }

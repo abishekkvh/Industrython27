@@ -1,6 +1,7 @@
 import { FloatingPanel } from '../shared/FloatingPanel';
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { getErrorMessage, isRegistrationWindowOpen } from '../../lib/format';
 import { teamNameSchema } from '../../lib/validation';
 import { disbandDraftTeam, leaveTeam, removeTeamMember, renameDraftTeam, transferLeadership } from '../../services/api';
@@ -18,6 +19,7 @@ export function TeamSettings() {
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { showSuccess, showError } = useToast();
   if (!team || team.status !== 'draft') return null;
   const leader = team.leader_id === profile?.id;
   const editable = isRegistrationWindowOpen(eventSettings).open;
@@ -32,14 +34,29 @@ export function TeamSettings() {
       if (action === 'rename') {
         const parsed = teamNameSchema.parse({ team_name: name });
         await renameDraftTeam(team.id, parsed.team_name);
-      } else if (action === 'delete' && confirmed) await disbandDraftTeam(team.id);
-      else if (action === 'leave' && confirmed) await leaveTeam(team.id);
-      else if (action === 'transfer' && selected && confirmed) await transferLeadership(team.id, selected.student_id);
-      else if (action === 'manage' && selected && confirmed) await removeTeamMember(team.id, selected.student_id);
-      else throw new Error('Select a member and confirm the action.');
+        showSuccess('Team Renamed', `Updated team name to "${parsed.team_name}".`);
+      } else if (action === 'delete' && confirmed) {
+        await disbandDraftTeam(team.id);
+        showSuccess('Draft Team Deleted', `${team.team_name} was disbanded and members were released.`);
+      } else if (action === 'leave' && confirmed) {
+        await leaveTeam(team.id);
+        showSuccess('Left Team', `You have left ${team.team_name}.`);
+      } else if (action === 'transfer' && selected && confirmed) {
+        await transferLeadership(team.id, selected.student_id);
+        showSuccess('Leadership Transferred', `${selected.full_name} is now Team Leader.`);
+      } else if (action === 'manage' && selected && confirmed) {
+        await removeTeamMember(team.id, selected.student_id);
+        showSuccess('Member Removed', `${selected.full_name} was removed from the team.`);
+      } else {
+        throw new Error('Select a member and confirm the action.');
+      }
       setAction(null);
       await refreshUserState();
-    } catch (err) { setError(getErrorMessage(err, 'Unable to update team.')); }
+    } catch (err) {
+      const message = getErrorMessage(err, 'Unable to update team.');
+      setError(message);
+      showError('Update Failed', message);
+    }
     finally { inFlight.current = false; setBusy(false); }
   };
   const titles: Record<Action, string> = { rename: 'Rename team', manage: 'Manage members', transfer: 'Transfer leadership', leave: 'Leave team', delete: 'Delete draft team' };

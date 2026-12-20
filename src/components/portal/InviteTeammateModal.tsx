@@ -1,6 +1,7 @@
 import { useDialogViewport } from '../../hooks/useDialogViewport';
 import { useEffect, useRef, useState } from 'react';
 import { TEAM_RULES } from '../../config/constants';
+import { useToast } from '../../context/ToastContext';
 import { formatStudyYear, getErrorMessage } from '../../lib/format';
 import { normalizeRollNumber, rollNumberSchema } from '../../lib/validation';
 import { lookupStudentByRoll, sendTeamInvitation } from '../../services/api';
@@ -31,6 +32,7 @@ export function InviteTeammateModal({
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const { showSuccess, showError } = useToast();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,10 +98,13 @@ export function InviteTeammateModal({
       await sendTeamInvitation(teamId, preview.roll_number);
       await onInvited();
       setSuccessMsg(`Invitation sent to ${preview.full_name} (${preview.roll_number})!`);
+      showSuccess('Invitation Sent!', `${preview.full_name} (${preview.roll_number}) was invited.`);
       setPreview(null);
       setRollQuery('');
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to send invitation.'));
+      const message = getErrorMessage(err, 'Unable to send invitation.');
+      setErrorMsg(message);
+      showError('Invitation Failed', message);
     } finally {
       setSending(false);
     }

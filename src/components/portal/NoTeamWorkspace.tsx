@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { TEAM_RULES } from '../../config/constants';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { getErrorMessage, isRegistrationWindowOpen } from '../../lib/format';
 import { teamNameSchema } from '../../lib/validation';
 import { createTeam, respondTeamInvitation } from '../../services/api';
@@ -12,8 +13,12 @@ export function NoTeamWorkspace() {
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const windowState = isRegistrationWindowOpen(eventSettings);
+  const { showSuccess, showInfo, showError } = useToast();
 
-  const run = async (operation: () => Promise<unknown>) => {
+  const run = async (
+    operation: () => Promise<unknown>,
+    successToast?: { variant?: 'success' | 'info'; title: string; description: string }
+  ) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -21,8 +26,17 @@ export function NoTeamWorkspace() {
     try {
       await operation();
       await refreshUserState();
+      if (successToast) {
+        if (successToast.variant === 'info') {
+          showInfo(successToast.title, successToast.description);
+        } else {
+          showSuccess(successToast.title, successToast.description);
+        }
+      }
     } catch (err) {
-      setError(getErrorMessage(err, 'Unable to update your team.'));
+      const message = getErrorMessage(err, 'Unable to update your team.');
+      setError(message);
+      showError('Action Failed', message);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -36,7 +50,10 @@ export function NoTeamWorkspace() {
       setError(parsed.error.issues[0]?.message ?? 'Enter a valid team name (3–50 characters).');
       return;
     }
-    void run(() => createTeam(parsed.data.team_name));
+    void run(() => createTeam(parsed.data.team_name), {
+      title: 'Team Created!',
+      description: `"${parsed.data.team_name}" is ready — invite your crew next.`,
+    });
   };
 
   return (
@@ -146,7 +163,12 @@ export function NoTeamWorkspace() {
                       type="button"
                       className="btn-primary-blue"
                       disabled={busy || !windowState.open}
-                      onClick={() => void run(() => respondTeamInvitation(i.id, true))}
+                      onClick={() =>
+                        void run(() => respondTeamInvitation(i.id, true), {
+                          title: 'Joined Team!',
+                          description: `You are now a confirmed member of ${i.team_name ?? 'the team'}.`,
+                        })
+                      }
                     >
                       Accept
                     </button>
@@ -154,7 +176,13 @@ export function NoTeamWorkspace() {
                       type="button"
                       className="btn-soft"
                       disabled={busy}
-                      onClick={() => void run(() => respondTeamInvitation(i.id, false))}
+                      onClick={() =>
+                        void run(() => respondTeamInvitation(i.id, false), {
+                          variant: 'info',
+                          title: 'Invitation Declined',
+                          description: `Declined invitation from ${i.team_name ?? 'the team'}.`,
+                        })
+                      }
                     >
                       Decline
                     </button>

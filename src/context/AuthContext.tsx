@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session, User } from '@supabase/supabase-js';
 import { getErrorMessage } from '../lib/format';
 import { getCachedEventSettings, setCachedEventSettings } from '../lib/referenceCache';
+import { useToast } from './ToastContext';
 import { supabase } from '../lib/supabase';
 import { isAllowedMepcoEmail } from '../lib/validation';
 import * as api from '../services/api';
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initAccessTokenRef = useRef<string | null>(null);
   const realtimeRefreshTimerRef = useRef<number | null>(null);
 
+  const { showError } = useToast();
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
   const resetUserBoundState = useCallback(() => {
@@ -108,8 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetUserBoundState();
     setStateError(null);
     setAuthError('Your session expired. Please sign in again.');
+    showError('Session Expired', 'Your session expired. Please sign in again.');
     setLoading(false);
-  }, [resetUserBoundState]);
+  }, [resetUserBoundState, showError]);
 
   const resolveActiveSession = useCallback(async (): Promise<Session | null> => {
     if (!supabase) return null;

@@ -10,6 +10,7 @@ import { InviteTeammateModal } from '../components/portal/InviteTeammateModal';
 import { MissionJourney } from '../components/portal/MissionJourney';
 import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ALL_PROBLEMS, DOMAIN_THEME_MAP } from '../data/problems';
 import { formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { getCachedProblems, loadProblems } from '../lib/referenceCache';
@@ -21,6 +22,7 @@ export function TeamPage() {
   const { hash } = useLocation();
   const { profile, eventSettings, team, members, refreshUserState } =
     useAuth();
+  const { showSuccess, showError } = useToast();
 
   const [problems, setProblems] = useState<ProblemStatement[]>(() =>
     getCachedProblems(ALL_PROBLEMS)
@@ -69,9 +71,13 @@ export function TeamPage() {
     try {
       await selectTeamProblemStatement(team.id, problem.id);
       await refreshUserState();
-      setInfoMsg(`Selected #${String(problem.id).padStart(2, '0')} — ${problem.title}`);
+      const summary = `#${String(problem.id).padStart(2, '0')} — ${problem.title}`;
+      setInfoMsg(`Selected ${summary}`);
+      showSuccess('Challenge Selected!', summary);
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Unable to update problem statement.'));
+      const message = getErrorMessage(err, 'Unable to update problem statement.');
+      setErrorMsg(message);
+      showError('Selection Failed', message);
     } finally {
       setSelectingPsId(null);
     }

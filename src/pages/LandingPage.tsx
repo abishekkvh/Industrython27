@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
 import {
   getCachedProblems,
@@ -21,6 +22,7 @@ import { MobileTimelineSection } from '../components/landing/MobileTimelineSecti
 
 export function LandingPage() {
   const { profile, team, refreshUserState } = useAuth();
+  const { showSuccess, showError } = useToast();
   const [problems, setProblems] = useState<ProblemStatement[]>(() =>
     getCachedProblems(ALL_PROBLEMS)
   );
@@ -92,9 +94,13 @@ export function LandingPage() {
     try {
       await selectTeamProblemStatement(team.id, problem.id);
       await refreshUserState();
-      setToastMessage(`Selected #${String(problem.id).padStart(2, '0')} — ${problem.title} for ${team.team_name}.`);
+      const summary = `#${String(problem.id).padStart(2, '0')} — ${problem.title} for ${team.team_name}.`;
+      setToastMessage(`Selected ${summary}`);
+      showSuccess('Challenge Selected!', summary);
     } catch (err) {
-      setToastMessage(err instanceof Error ? err.message : 'Unable to select problem statement.');
+      const message = err instanceof Error ? err.message : 'Unable to select problem statement.';
+      setToastMessage(message);
+      showError('Selection Failed', message);
     } finally {
       setSelectingPsId(null);
     }

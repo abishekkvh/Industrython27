@@ -4,6 +4,7 @@ import { AdminTeamDetailsModal } from '../components/portal/AdminTeamDetailsModa
 import { buildStudentsWorkbookSheets, buildTeamsWorkbookSheets } from '../lib/adminExports';
 import { downloadExcel } from '../lib/excel';
 import { invalidateReferenceCache } from '../lib/referenceCache';
+import { useToast } from '../context/ToastContext';
 import {
   downloadCsv,
   formatISTDateTime,
@@ -47,6 +48,7 @@ interface AdminSnapshot {
 
 export function AdminPage() {
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
+  const { showSuccess, showError } = useToast();
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('teams');
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,8 +105,11 @@ export function AdminPage() {
       invalidateReferenceCache('event_settings');
       await loadSnapshot();
       setInfoMsg('Event registration window updated.');
+      showSuccess('Window Updated!', 'Event registration window settings were saved.');
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, 'Failed to update registration window.'));
+      const message = getErrorMessage(err, 'Failed to update registration window.');
+      setErrorMsg(message);
+      showError('Update Failed', message);
     }
   };
 
@@ -115,8 +120,11 @@ export function AdminPage() {
       await adminReviewChangeRequest(id, decision, reviewNotes[id] ?? '');
       await loadSnapshot();
       setInfoMsg(`Change request ${decision}.`);
+      showSuccess(`Request ${decision === 'approved' ? 'Approved' : 'Rejected'}`, `Change request ${decision}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to review request.');
+      const message = err instanceof Error ? err.message : 'Failed to review request.';
+      setErrorMsg(message);
+      showError('Review Failed', message);
     }
   };
 
@@ -126,8 +134,11 @@ export function AdminPage() {
       await adminToggleProblemStatement(psId, !currentActive);
       invalidateReferenceCache('problems');
       await loadSnapshot();
+      showSuccess('Challenge Updated', `PS #${String(psId).padStart(2, '0')} is now ${!currentActive ? 'active' : 'hidden'}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update problem statement.');
+      const message = err instanceof Error ? err.message : 'Failed to update problem statement.';
+      setErrorMsg(message);
+      showError('Update Failed', message);
     }
   };
 
@@ -136,8 +147,14 @@ export function AdminPage() {
     try {
       await adminSetStudentSuspended(studentId, !currentSuspended);
       await loadSnapshot();
+      showSuccess(
+        currentSuspended ? 'Account Restored' : 'Account Suspended',
+        currentSuspended ? 'Student access has been restored.' : 'Student access has been suspended.'
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update student suspension.');
+      const message = err instanceof Error ? err.message : 'Failed to update student suspension.';
+      setErrorMsg(message);
+      showError('Action Failed', message);
     }
   };
 
@@ -153,8 +170,11 @@ export function AdminPage() {
       invalidateReferenceCache('resources');
       await loadSnapshot();
       setInfoMsg(`Updated ${key} URL.`);
+      showSuccess('Resource Updated!', `Updated ${key} URL.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update resource URL.');
+      const message = err instanceof Error ? err.message : 'Failed to update resource URL.';
+      setErrorMsg(message);
+      showError('Update Failed', message);
     }
   };
 

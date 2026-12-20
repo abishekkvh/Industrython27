@@ -125,10 +125,24 @@ describe('Roll Number & Year Derivation', () => {
     expect(teamNameSchema.safeParse({ team_name: 'AB' }).success).toBe(false);
   });
 
-  it('extracts messages from Supabase PostgrestError plain objects and checks registration window accurately', () => {
+  it('extracts messages from Supabase PostgrestError plain objects and maps unique constraint errors cleanly', () => {
     expect(
       getErrorMessage({ code: 'P0001', message: 'Registration window is currently closed.' }, 'Fallback')
     ).toBe('Registration window is currently closed.');
+
+    expect(
+      getErrorMessage({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "uq_pending_invite_per_team_student"',
+      })
+    ).toBe('This student already has a pending invitation from your team.');
+
+    expect(
+      getErrorMessage({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "uq_active_team_name_ci"',
+      })
+    ).toBe('A team with this name already exists. Please choose a different team name.');
 
     expect(
       isRegistrationWindowOpen({

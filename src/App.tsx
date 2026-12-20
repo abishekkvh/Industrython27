@@ -6,6 +6,7 @@ import {
   ProtectedStudentRoute,
 } from './components/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { isSupabaseConfigured } from './lib/supabase';
 import { recordSiteView } from './services/api';
 const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })));
@@ -36,33 +37,35 @@ export function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Suspense fallback={<div className="portal-page"><main className="portal-main" role="status">Loading your workspace…</main></div>}>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<div className="portal-page"><main className="portal-main" role="status">Loading your workspace…</main></div>}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
 
-          <Route element={<ProtectedStudentRoute />}>
-            <Route path="/complete-profile" element={<CompleteProfilePage />} />
+            <Route element={<ProtectedStudentRoute />}>
+              <Route path="/complete-profile" element={<CompleteProfilePage />} />
 
-            <Route element={<ProfileCompletedRoute />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/team" element={<TeamPage />} />
-              <Route path="/register" element={<Navigate to="/team" replace />} />
-              <Route path="/registration-success" element={<RegistrationSuccessPage />} />
+              <Route element={<ProfileCompletedRoute />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/team" element={<TeamPage />} />
+                <Route path="/register" element={<Navigate to="/team" replace />} />
+                <Route path="/registration-success" element={<RegistrationSuccessPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          <Route element={<ProtectedAdminRoute />}>
-            <Route path="/admin" element={<AdminPage />} />
-          </Route>
+            <Route element={<ProtectedAdminRoute />}>
+              <Route path="/admin" element={<AdminPage />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </AuthProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 
