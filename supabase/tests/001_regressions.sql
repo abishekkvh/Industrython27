@@ -240,4 +240,5 @@ SELECT public.complete_student_profile('MCA First','26MCA026','MCA','A');
 SELECT public.test_assert((SELECT year_of_study=1 AND department_code='MCA' FROM public.student_profiles WHERE id=public.test_user(26)), 'MCA 1st year profile saved');
 SELECT (public.create_team('MCA Sprint')).id AS mca_team \gset
 SELECT public.test_assert(EXISTS(SELECT 1 FROM public.teams WHERE id=:'mca_team'), 'MCA 1st year student can create a team');
+SELECT public.test_assert((SELECT (b->'settings'->>'id')='1' AND (b->'profile'->>'department_code')='MCA' AND (b->'team'->>'id')=:'mca_team' AND jsonb_array_length(b->'members')=1 AND NOT (b->>'is_admin')::boolean FROM public.get_my_workspace_bootstrap() b), 'single-RPC workspace bootstrap returns complete MCA team payload');
 ROLLBACK;

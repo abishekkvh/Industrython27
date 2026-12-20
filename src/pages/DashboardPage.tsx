@@ -8,13 +8,14 @@ import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
 import { formatISTDateTime, formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
 import { isSupabaseConfigured } from '../lib/supabase';
-import { teamNameSchema } from '../lib/validation';
 import {
-  createTeam,
-  fetchOfficialResources,
-  fetchProblemStatements,
-  respondTeamInvitation,
-} from '../services/api';
+  getCachedProblems,
+  getCachedResources,
+  loadProblems,
+  loadResources,
+} from '../lib/referenceCache';
+import { teamNameSchema } from '../lib/validation';
+import { createTeam, respondTeamInvitation } from '../services/api';
 import type { OfficialResource, ProblemStatement } from '../types/database';
 
 export function DashboardPage() {
@@ -34,13 +35,17 @@ export function DashboardPage() {
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
-  const [resources, setResources] = useState<OfficialResource[]>(isSupabaseConfigured ? [] : DEFAULT_RESOURCES);
+  const [problems, setProblems] = useState<ProblemStatement[]>(() =>
+    getCachedProblems(ALL_PROBLEMS)
+  );
+  const [resources, setResources] = useState<OfficialResource[]>(() =>
+    getCachedResources(DEFAULT_RESOURCES)
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    Promise.allSettled([fetchProblemStatements(), fetchOfficialResources()]).then(([psRes, resRes]) => {
+    Promise.allSettled([loadProblems(), loadResources()]).then(([psRes, resRes]) => {
       if (!active) return;
       if (psRes.status === 'rejected' || resRes.status === 'rejected') {
         setErrorMsg('Unable to load current event data. Please reload to retry.');

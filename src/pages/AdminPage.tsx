@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { AdminTeamDetailsModal } from '../components/portal/AdminTeamDetailsModal';
 import { buildStudentsWorkbookSheets, buildTeamsWorkbookSheets } from '../lib/adminExports';
 import { downloadExcel } from '../lib/excel';
+import { invalidateReferenceCache } from '../lib/referenceCache';
 import {
   downloadCsv,
   formatISTDateTime,
@@ -99,6 +100,7 @@ export function AdminPage() {
         fromISTDateTimeLocal(opensAt),
         fromISTDateTimeLocal(closesAt)
       );
+      invalidateReferenceCache('event_settings');
       await loadSnapshot();
       setInfoMsg('Event registration window updated.');
     } catch (err) {
@@ -122,6 +124,7 @@ export function AdminPage() {
     setErrorMsg(null);
     try {
       await adminToggleProblemStatement(psId, !currentActive);
+      invalidateReferenceCache('problems');
       await loadSnapshot();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to update problem statement.');
@@ -147,6 +150,7 @@ export function AdminPage() {
         : 'Mepco-TechSprint-Presentation-Template.pptx';
     try {
       await adminUpdateResourceUrl(key, url.trim(), filename);
+      invalidateReferenceCache('resources');
       await loadSnapshot();
       setInfoMsg(`Updated ${key} URL.`);
     } catch (err) {
@@ -261,24 +265,40 @@ export function AdminPage() {
     downloadExcel('mepco-techsprint-students.xlsx', buildStudentsWorkbookSheets(snapshot));
   };
 
+  const teamsIndexed = useMemo(
+    () =>
+      (snapshot?.teams ?? []).map((t) => ({
+        team: t,
+        haystack: `${t.team_code} ${t.team_name} ${t.status} ${t.selected_ps_id ? `#${String(t.selected_ps_id).padStart(2, '0')}` : ''}`.toLowerCase(),
+      })),
+    [snapshot?.teams]
+  );
+
+  const studentsIndexed = useMemo(
+    () =>
+      (snapshot?.students ?? []).map((s) => ({
+        student: s,
+        haystack: `${s.roll_number ?? ''} ${s.full_name} ${s.email} ${s.department_code ?? ''} ${s.section_code ?? ''}`.toLowerCase(),
+      })),
+    [snapshot?.students]
+  );
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredTeams = useMemo(
+    () => (q ? teamsIndexed.filter((item) => item.haystack.includes(q)).map((item) => item.team) : snapshot?.teams ?? []),
+    [teamsIndexed, snapshot?.teams, q]
+  );
+  const filteredStudents = useMemo(
+    () => (q ? studentsIndexed.filter((item) => item.haystack.includes(q)).map((item) => item.student) : snapshot?.students ?? []),
+    [studentsIndexed, snapshot?.students, q]
+  );
+
   if (!snapshot) return <PortalLayout><section className="portal-card">
     {loading ? <p role="status">Loading coordinator data…</p> : <>
       <h1>Coordinator data unavailable</h1><p className="alert-banner alert-error" role="alert">{errorMsg}</p>
       <button className="cta-yellow" onClick={() => void loadSnapshot()}>Retry loading</button>
     </>}
   </section></PortalLayout>;
-
-  const q = searchQuery.trim().toLowerCase();
-  const filteredTeams =
-    snapshot?.teams.filter((t) =>
-      `${t.team_code} ${t.team_name} ${t.status}`.toLowerCase().includes(q)
-    ) ?? [];
-  const filteredStudents =
-    snapshot?.students.filter((s) =>
-      `${s.roll_number ?? ''} ${s.full_name} ${s.email} ${s.department_code ?? ''}`
-        .toLowerCase()
-        .includes(q)
-    ) ?? [];
 
   const registeredCount = snapshot?.teams.filter((t) => t.status === 'registered').length ?? 0;
   const pendingReqCount =

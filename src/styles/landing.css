@@ -105,8 +105,9 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  filter: url(#sky-grain);
-  opacity: 0.75;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0);
+  background-size: 16px 16px;
+  opacity: 0.45;
   z-index: 1;
 }
 

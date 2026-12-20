@@ -1,4 +1,3 @@
-import { isSupabaseConfigured } from '../lib/supabase';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,16 +6,26 @@ import { PortalLayout } from '../components/layout/PortalLayout';
 import { DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { formatStudyYear, getErrorMessage } from '../lib/format';
+import {
+  getCachedDepartments,
+  getCachedSections,
+  loadDepartments,
+  loadSections,
+} from '../lib/referenceCache';
 import { deriveYearFromRoll, normalizeRollNumber, profileSchema, type ProfileFormValues } from '../lib/validation';
-import { completeStudentProfile, fetchDepartments, fetchSections } from '../services/api';
+import { completeStudentProfile } from '../services/api';
 import type { AcademicDepartment, AcademicSection } from '../types/database';
 
 export function CompleteProfilePage() {
   const { user, profile, refreshUserState } = useAuth();
   const navigate = useNavigate();
 
-  const [departments, setDepartments] = useState<AcademicDepartment[]>(isSupabaseConfigured ? [] : DEFAULT_DEPARTMENTS);
-  const [sections, setSections] = useState<AcademicSection[]>(isSupabaseConfigured ? [] : DEFAULT_SECTIONS);
+  const [departments, setDepartments] = useState<AcademicDepartment[]>(() =>
+    getCachedDepartments(DEFAULT_DEPARTMENTS)
+  );
+  const [sections, setSections] = useState<AcademicSection[]>(() =>
+    getCachedSections(DEFAULT_SECTIONS)
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const googleName =
@@ -53,7 +62,7 @@ export function CompleteProfilePage() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([fetchDepartments(), fetchSections()]).then(([deptRes, secRes]) => {
+    Promise.allSettled([loadDepartments(), loadSections()]).then(([deptRes, secRes]) => {
       if (!active) return;
       if (deptRes.status === 'rejected' || secRes.status === 'rejected') {
         setSubmitError('Unable to load current event data. Please reload to retry.');

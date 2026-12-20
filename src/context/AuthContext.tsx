@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { getErrorMessage } from '../lib/format';
+import { getCachedEventSettings, setCachedEventSettings } from '../lib/referenceCache';
 import { supabase } from '../lib/supabase';
 import { isAllowedMepcoEmail } from '../lib/validation';
+import * as api from '../services/api';
 import {
   checkIsAdmin,
   fetchEventSettings,
@@ -71,7 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [eventSettings, setEventSettings] = useState<EventSettings | null>(null);
+  const [eventSettings, setEventSettings] = useState<EventSettings | null>(() =>
+    getCachedEventSettings()
+  );
   const [team, setTeam] = useState<Team | null>(null);
   const [members, setMembers] = useState<TeamMemberView[]>([]);
   const [teamInvitations, setTeamInvitations] = useState<TeamInvitationView[]>([]);
@@ -81,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const hydrationVersion = useRef(0);
   const hydratedUserId = useRef<string | null | undefined>(undefined);
+  const initAccessTokenRef = useRef<string | null>(null);
+  const realtimeRefreshTimerRef = useRef<number | null>(null);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -139,12 +145,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (activeSession: Session | null, allowJwtRetry = true) => {
       const version = ++hydrationVersion.current;
       try {
-        const settings = await fetchEventSettings();
-        if (version !== hydrationVersion.current) return;
         if (!activeSession?.user) {
+          const settings = await fetchEventSettings();
+          if (version !== hydrationVersion.current) return;
           resetUserBoundState();
           hydratedUserId.current = null;
           setEventSettings(settings);
+          setCachedEventSettings(settings);
           setStateError(null);
           return;
         }
@@ -162,23 +169,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setAuthError(null);
         const uid = activeSession.user.id;
-        const [myProfile, adminFlag, bundle, myNotifications] = await Promise.all([
-          fetchMyProfile(uid),
-          checkIsAdmin(uid),
-          fetchMyTeamBundle(uid),
-          fetchMyNotifications(uid),
-        ]);
+        const bootstrapFn =
+          'fetchMyWorkspaceBootstrap' in api && typeof api.fetchMyWorkspaceBootstrap === 'function'
+            ? api.fetchMyWorkspaceBootstrap
+            : null;
+
+        let settings: EventSettings | null;
+        let myProfile: StudentProfile | null;
+        let adminFlag: boolean;
+        let teamValue: Team | null;
+        let membersValue: TeamMemberView[];
+        let teamInvitationsValue: TeamInvitationView[];
+        let incomingInvitationsValue: TeamInvitationView[];
+        let changeRequestsValue: ChangeRequest[];
+        let myNotifications: AppNotification[];
+
+        if (bootstrapFn) {
+          const boot = await bootstrapFn(uid);
+          settings = boot.settings;
+          myProfile = boot.profile;
+          adminFlag = boot.isAdmin;
+          teamValue = boot.team;
+          membersValue = boot.members;
+          teamInvitationsValue = boot.teamInvitations;
+          incomingInvitationsValue = boot.incomingInvitations;
+          changeRequestsValue = boot.changeRequests;
+          myNotifications = boot.notifications;
+        } else {
+          const [fetchedSettings, fetchedProfile, fetchedAdmin, bundle, fetchedNotifications] =
+            await Promise.all([
+              fetchEventSettings(),
+              fetchMyProfile(uid),
+              checkIsAdmin(uid),
+              fetchMyTeamBundle(uid),
+              fetchMyNotifications(uid),
+            ]);
+          settings = fetchedSettings;
+          myProfile = fetchedProfile;
+          adminFlag = fetchedAdmin;
+          teamValue = bundle.team;
+          membersValue = bundle.members;
+          teamInvitationsValue = bundle.teamInvitations;
+          incomingInvitationsValue = bundle.incomingInvitations;
+          changeRequestsValue = bundle.changeRequests;
+          myNotifications = fetchedNotifications;
+        }
 
         if (version !== hydrationVersion.current) return;
         hydratedUserId.current = uid;
         setEventSettings(settings);
+        setCachedEventSettings(settings);
         setProfile(myProfile);
         setIsAdmin(adminFlag);
-        setTeam(bundle.team);
-        setMembers(bundle.members);
-        setTeamInvitations(bundle.teamInvitations);
-        setIncomingInvitations(bundle.incomingInvitations);
-        setChangeRequests(bundle.changeRequests);
+        setTeam(teamValue);
+        setMembers(membersValue);
+        setTeamInvitations(teamInvitationsValue);
+        setIncomingInvitations(incomingInvitationsValue);
+        setChangeRequests(changeRequestsValue);
         setNotifications(myNotifications);
         setStateError(null);
       } catch (error) {
@@ -244,6 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw error;
       });
       if (!mounted) return;
+      initAccessTokenRef.current = activeSession?.access_token ?? null;
       setSession(activeSession);
       // Hydration owns its error/loading state, including superseded requests.
       await hydrateForUser(activeSession).catch(() => {});
@@ -262,7 +310,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Skip duplicate INITIAL_SESSION hydration when init() already handled the exact access token.
+      if (
+        event === 'INITIAL_SESSION' &&
+        nextSession?.access_token &&
+        nextSession.access_token === initAccessTokenRef.current
+      ) {
+        initAccessTokenRef.current = null;
+        return;
+      }
       // Same-user token/session events refresh data without unmounting open dialogs.
       if ((nextSession?.user.id ?? null) !== hydratedUserId.current) setLoading(true);
       setSession(nextSession);
@@ -274,6 +331,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.subscription.unsubscribe();
     };
   }, [hydrateForUser, resolveActiveSession]);
+
+  const scheduleRealtimeRefresh = useCallback(() => {
+    if (realtimeRefreshTimerRef.current !== null) {
+      window.clearTimeout(realtimeRefreshTimerRef.current);
+    }
+    realtimeRefreshTimerRef.current = window.setTimeout(() => {
+      realtimeRefreshTimerRef.current = null;
+      void refreshUserState().catch(() => {});
+    }, 60);
+  }, [refreshUserState]);
+
+  useEffect(() => {
+    return () => {
+      if (realtimeRefreshTimerRef.current !== null) {
+        window.clearTimeout(realtimeRefreshTimerRef.current);
+      }
+    };
+  }, []);
 
   // Realtime subscription for persistent in-app notifications
   const activeUserId = session?.user?.id ?? null;
@@ -306,7 +381,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             incoming.type === 'registration_completed' ||
             incoming.type === 'change_request_reviewed'
           ) {
-            void refreshUserState().catch(() => {});
+            scheduleRealtimeRefresh();
           }
         }
       )
@@ -328,7 +403,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       void supabase?.removeChannel(channel);
     };
-  }, [activeUserId, refreshUserState]);
+  }, [activeUserId, scheduleRealtimeRefresh]);
 
   // Realtime subscription for team roster & invitation changes
   const activeTeamId = team?.id ?? null;
@@ -343,21 +418,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'team_members', filter: `team_id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState().catch(() => {});
+            scheduleRealtimeRefresh();
           }
         )
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'team_invitations', filter: `team_id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState().catch(() => {});
+            scheduleRealtimeRefresh();
           }
         )
         .on(
           'postgres_changes',
           { event: 'UPDATE', schema: 'public', table: 'teams', filter: `id=eq.${activeTeamId}` },
           () => {
-            void refreshUserState().catch(() => {});
+            scheduleRealtimeRefresh();
           }
         );
     } else {
@@ -365,7 +440,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'team_invitations', filter: `invited_student_id=eq.${activeUserId}` },
         () => {
-          void refreshUserState().catch(() => {});
+          scheduleRealtimeRefresh();
         }
       );
     }
@@ -375,7 +450,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       void supabase?.removeChannel(teamChannel);
     };
-  }, [activeUserId, activeTeamId, refreshUserState]);
+  }, [activeUserId, activeTeamId, scheduleRealtimeRefresh]);
 
   // Notification refresh handles removed users whose old team rows become invisible under RLS.
   // Focus and periodic refresh recover missed events after reconnects or suspended tabs.

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DEFAULT_RESOURCES } from '../data/problems';
-import { isSupabaseConfigured } from '../lib/supabase';
 import {
-  fetchOfficialResources,
-  fetchProblemStatements,
-  selectTeamProblemStatement,
-} from '../services/api';
+  getCachedProblems,
+  getCachedResources,
+  loadProblems,
+  loadResources,
+} from '../lib/referenceCache';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { selectTeamProblemStatement } from '../services/api';
 import type { OfficialResource, ProblemStatement } from '../types/database';
 import { ChallengeCatalogue } from '../components/landing/ChallengeCatalogue';
 import { EvaluationSection } from '../components/landing/EvaluationSection';
@@ -19,8 +21,12 @@ import { MobileTimelineSection } from '../components/landing/MobileTimelineSecti
 
 export function LandingPage() {
   const { profile, team, refreshUserState } = useAuth();
-  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
-  const [resources, setResources] = useState<OfficialResource[]>(isSupabaseConfigured ? [] : DEFAULT_RESOURCES);
+  const [problems, setProblems] = useState<ProblemStatement[]>(() =>
+    getCachedProblems(ALL_PROBLEMS)
+  );
+  const [resources, setResources] = useState<OfficialResource[]>(() =>
+    getCachedResources(DEFAULT_RESOURCES)
+  );
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
   const [selectingPsId, setSelectingPsId] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -29,7 +35,7 @@ export function LandingPage() {
     if (!isSupabaseConfigured) return;
     let active = true;
 
-    Promise.allSettled([fetchProblemStatements(), fetchOfficialResources()]).then(([psRes, resRes]) => {
+    Promise.allSettled([loadProblems(), loadResources()]).then(([psRes, resRes]) => {
       if (!active) return;
       if (psRes.status === 'rejected' || resRes.status === 'rejected') {
         setToastMessage('Unable to load current event data. Please reload to retry.');

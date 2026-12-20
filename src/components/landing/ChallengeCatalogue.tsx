@@ -24,25 +24,34 @@ export function ChallengeCatalogue({
   const [query, setQuery] = useState('');
 
   const activeProblems = useMemo(
-    () => problems.filter((p) => p.is_active !== false),
+    () =>
+      problems
+        .filter((p) => p.is_active !== false)
+        .map((p) => {
+          const visibleMix = p.mix && !/suggested\s*stack/i.test(p.mix) ? p.mix : '';
+          return {
+            problem: p,
+            haystack: `${p.id} #${String(p.id).padStart(2, '0')} ${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${visibleMix}`.toLowerCase(),
+          };
+        }),
     [problems]
   );
 
   const domainCounts = useMemo(() => {
     const map = new Map<ProblemDomain, number>();
-    activeProblems.forEach((p) => map.set(p.domain, (map.get(p.domain) ?? 0) + 1));
+    activeProblems.forEach(({ problem: p }) => map.set(p.domain, (map.get(p.domain) ?? 0) + 1));
     return map;
   }, [activeProblems]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return activeProblems.filter((p) => {
-      if (activeDomain !== 'all' && p.domain !== activeDomain) return false;
-      if (!q) return true;
-      const visibleMix = p.mix && !/suggested\s*stack/i.test(p.mix) ? p.mix : '';
-      const haystack = `${p.domain} ${p.title} ${p.context} ${p.challenge} ${p.demo} ${visibleMix}`.toLowerCase();
-      return haystack.includes(q);
-    });
+    return activeProblems
+      .filter(({ problem: p, haystack }) => {
+        if (activeDomain !== 'all' && p.domain !== activeDomain) return false;
+        if (!q) return true;
+        return haystack.includes(q);
+      })
+      .map(({ problem }) => problem);
   }, [activeProblems, activeDomain, query]);
 
   return (

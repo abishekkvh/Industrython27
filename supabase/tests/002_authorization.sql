@@ -26,6 +26,7 @@ INSERT INTO security_rpc VALUES('public.create_team(TEXT)','SELECT public.create
 INSERT INTO security_rpc VALUES('public.disband_draft_team(UUID)','SELECT public.disband_draft_team(NULL::UUID)',ARRAY['authenticated']::text[],'eligible student','DEFINER');
 INSERT INTO security_rpc VALUES('public.enforce_mepco_email_domain()','SELECT public.enforce_mepco_email_domain()',ARRAY[]::text[],'internal','DEFINER');
 INSERT INTO security_rpc VALUES('public.get_my_incoming_invitations()','SELECT public.get_my_incoming_invitations()',ARRAY['authenticated']::text[],'verified account','DEFINER');
+INSERT INTO security_rpc VALUES('public.get_my_workspace_bootstrap()','SELECT public.get_my_workspace_bootstrap()',ARRAY['authenticated']::text[],'verified account','DEFINER');
 INSERT INTO security_rpc VALUES('public.get_team_invitations_with_details(UUID)','SELECT public.get_team_invitations_with_details(NULL::UUID)',ARRAY['authenticated']::text[],'verified account','DEFINER');
 INSERT INTO security_rpc VALUES('public.has_pending_invite_for_team(UUID)','SELECT public.has_pending_invite_for_team(NULL::UUID)',ARRAY['authenticated']::text[],'RLS helper','DEFINER');
 INSERT INTO security_rpc VALUES('public.is_admin()','SELECT public.is_admin()',ARRAY['anon','authenticated']::text[],'RLS helper','DEFINER');

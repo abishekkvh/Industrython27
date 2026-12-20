@@ -178,10 +178,15 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
     };
   }
 
-  // Incoming invitations for this student (via secure RPC with leader name)
-  const { data: incomingRpc, error: incomingError } = await supabase.rpc('get_my_incoming_invitations');
+  // Run incoming invitations + active membership check in parallel to eliminate sequential round-trip
+  const [{ data: incomingRpc, error: incomingError }, { data: myMembership, error: membershipError }] =
+    await Promise.all([
+      supabase.rpc('get_my_incoming_invitations'),
+      supabase.from('team_members').select('team_id').eq('student_id', userId).maybeSingle(),
+    ]);
 
   if (incomingError) throw incomingError;
+  if (membershipError) throw membershipError;
 
   const incomingInvitations: TeamInvitationView[] = ((incomingRpc as TeamInvitationView[]) ?? []).map(
     (row) => ({
@@ -189,15 +194,6 @@ export async function fetchMyTeamBundle(userId: string): Promise<{
       responded_at: row.responded_at ?? null,
     })
   );
-
-  // Active membership for this student
-  const { data: myMembership, error: membershipError } = await supabase
-    .from('team_members')
-    .select('team_id')
-    .eq('student_id', userId)
-    .maybeSingle();
-
-  if (membershipError) throw membershipError;
 
   if (!myMembership?.team_id) {
     return {
@@ -364,6 +360,88 @@ export async function fetchMyNotifications(userId: string): Promise<AppNotificat
     .limit(50);
   if (error) throw error;
   return (data as AppNotification[]) ?? [];
+}
+
+export interface WorkspaceBootstrap {
+  settings: EventSettings | null;
+  profile: StudentProfile | null;
+  isAdmin: boolean;
+  team: Team | null;
+  members: TeamMemberView[];
+  teamInvitations: TeamInvitationView[];
+  incomingInvitations: TeamInvitationView[];
+  changeRequests: ChangeRequest[];
+  notifications: AppNotification[];
+}
+
+function isMissingBootstrapRpcError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+  const msg = 'message' in error ? String((error as { message?: unknown }).message ?? '') : '';
+  return code === 'PGRST202' || /get_my_workspace_bootstrap/i.test(msg);
+}
+
+/**
+ * Fetches all authenticated workspace state in a single PostgreSQL RPC round-trip,
+ * automatically falling back to parallel table queries if migration 020 is pending.
+ */
+export async function fetchMyWorkspaceBootstrap(userId: string): Promise<WorkspaceBootstrap> {
+  if (!supabase || !isSupabaseConfigured) {
+    return {
+      settings: null,
+      profile: null,
+      isAdmin: false,
+      team: null,
+      members: [],
+      teamInvitations: [],
+      incomingInvitations: [],
+      changeRequests: [],
+      notifications: [],
+    };
+  }
+
+  const { data, error } = await supabase.rpc('get_my_workspace_bootstrap');
+  if (!error && data && typeof data === 'object') {
+    const payload = data as Record<string, unknown>;
+    return {
+      settings: (payload.settings as EventSettings | null) ?? null,
+      profile: (payload.profile as StudentProfile | null) ?? null,
+      isAdmin: payload.is_admin === true,
+      team: (payload.team as Team | null) ?? null,
+      members: (payload.members as TeamMemberView[]) ?? [],
+      teamInvitations: (payload.team_invitations as TeamInvitationView[]) ?? [],
+      incomingInvitations: ((payload.incoming_invitations as TeamInvitationView[]) ?? []).map((row) => ({
+        ...row,
+        responded_at: row.responded_at ?? null,
+      })),
+      changeRequests: (payload.change_requests as ChangeRequest[]) ?? [],
+      notifications: (payload.notifications as AppNotification[]) ?? [],
+    };
+  }
+
+  if (error && !isMissingBootstrapRpcError(error)) {
+    throw error;
+  }
+
+  const [settings, profile, isAdmin, bundle, notifications] = await Promise.all([
+    fetchEventSettings(),
+    fetchMyProfile(userId),
+    checkIsAdmin(userId),
+    fetchMyTeamBundle(userId),
+    fetchMyNotifications(userId),
+  ]);
+
+  return {
+    settings,
+    profile,
+    isAdmin,
+    team: bundle.team,
+    members: bundle.members,
+    teamInvitations: bundle.teamInvitations,
+    incomingInvitations: bundle.incomingInvitations,
+    changeRequests: bundle.changeRequests,
+    notifications,
+  };
 }
 
 export async function markNotificationRead(notificationId: string): Promise<void> {

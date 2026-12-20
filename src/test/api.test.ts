@@ -44,4 +44,29 @@ describe('database read errors versus empty states', () => {
     await expect(api.fetchAdminSnapshot()).rejects.toEqual({ message: 'Admin read failed' });
   });
   it('propagates logout failure', async () => { mock.result.error = { message: 'Sign out failed' }; await expect(api.signOutUser()).rejects.toEqual(mock.result.error); });
+  it('hydrates workspace from single get_my_workspace_bootstrap RPC when available', async () => {
+    mock.result.data = {
+      settings: { id: 1, event_name: 'TechSprint', event_date: '2027-02-25', registration_enabled: true, registration_opens_at: null, registration_closes_at: null, updated_at: '' },
+      profile: { id: 'u1', roll_number: '24BCS161' },
+      is_admin: true,
+      team: { id: 't1', team_name: 'Sky Crew' },
+      members: [],
+      team_invitations: [],
+      incoming_invitations: [],
+      change_requests: [],
+      notifications: [],
+    };
+    const boot = await api.fetchMyWorkspaceBootstrap('u1');
+    expect(boot.isAdmin).toBe(true);
+    expect(boot.team?.team_name).toBe('Sky Crew');
+    expect(boot.profile?.roll_number).toBe('24BCS161');
+  });
+  it('falls back to parallel queries when get_my_workspace_bootstrap returns PGRST202', async () => {
+    mock.failures.set('get_my_workspace_bootstrap', { code: 'PGRST202', message: 'Could not find function' });
+    mock.result.data = null;
+    const boot = await api.fetchMyWorkspaceBootstrap('u1');
+    expect(boot.isAdmin).toBe(false);
+    expect(boot.team).toBeNull();
+    expect(boot.notifications).toEqual([]);
+  });
 });

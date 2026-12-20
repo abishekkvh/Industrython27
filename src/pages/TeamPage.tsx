@@ -12,11 +12,9 @@ import { EVENT_INFO, TEAM_RULES } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { ALL_PROBLEMS, DOMAIN_THEME_MAP } from '../data/problems';
 import { formatStudyYear, getErrorMessage, isRegistrationWindowOpen } from '../lib/format';
+import { getCachedProblems, loadProblems } from '../lib/referenceCache';
 import { isSupabaseConfigured } from '../lib/supabase';
-import {
-  fetchProblemStatements,
-  selectTeamProblemStatement,
-} from '../services/api';
+import { selectTeamProblemStatement } from '../services/api';
 import type { ProblemStatement } from '../types/database';
 
 export function TeamPage() {
@@ -24,7 +22,9 @@ export function TeamPage() {
   const { profile, eventSettings, team, members, refreshUserState } =
     useAuth();
 
-  const [problems, setProblems] = useState<ProblemStatement[]>(isSupabaseConfigured ? [] : ALL_PROBLEMS);
+  const [problems, setProblems] = useState<ProblemStatement[]>(() =>
+    getCachedProblems(ALL_PROBLEMS)
+  );
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [inspectedProblem, setInspectedProblem] = useState<ProblemStatement | null>(null);
@@ -35,7 +35,7 @@ export function TeamPage() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    fetchProblemStatements()
+    loadProblems()
       .then((list) => {
         if (active) setProblems(list);
       })
