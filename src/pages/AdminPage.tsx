@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PortalLayout } from '../components/layout/PortalLayout';
+import { AdminCoordinatorDetailsModal } from '../components/portal/AdminCoordinatorDetailsModal';
 import { AdminTeamDetailsModal } from '../components/portal/AdminTeamDetailsModal';
 import { buildStudentsWorkbookSheets, buildTeamsWorkbookSheets } from '../lib/adminExports';
 import { downloadExcel } from '../lib/excel';
@@ -69,6 +70,7 @@ export function AdminPage() {
   const [pptxUrl, setPptxUrl] = useState('');
   const [rosterCsv, setRosterCsv] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [selectedCoordinator, setSelectedCoordinator] = useState<CoordinatorRecord | null>(null);
 
   const [coordEmail, setCoordEmail] = useState('');
   const [coordName, setCoordName] = useState('');
@@ -315,6 +317,7 @@ export function AdminPage() {
     setCoordBusy(true);
     try {
       await revokeFn(email);
+      setSelectedCoordinator((prev) => (prev?.email === email ? null : prev));
       await loadSnapshot();
       const msg = `Revoked admin access for ${fullName} (${email}).`;
       setInfoMsg(msg);
@@ -743,7 +746,7 @@ export function AdminPage() {
                       id="coord-name"
                       type="text"
                       className="field-input"
-                      placeholder="e.g., Dr. G. Priyanka"
+                      placeholder="e.g., Dr. A. Faculty"
                       value={coordName}
                       onChange={(e) => setCoordName(e.target.value)}
                       disabled={coordBusy}
@@ -760,7 +763,7 @@ export function AdminPage() {
                         id="coord-designation"
                         type="text"
                         className="field-input"
-                        placeholder="e.g., AP(Sl.G.)"
+                        placeholder="e.g., Assistant Professor"
                         value={coordDesignation}
                         onChange={(e) => setCoordDesignation(e.target.value)}
                         disabled={coordBusy}
@@ -774,7 +777,7 @@ export function AdminPage() {
                         id="coord-qualification"
                         type="text"
                         className="field-input"
-                        placeholder="e.g., BE, ME, PhD"
+                        placeholder="e.g., M.E., Ph.D."
                         value={coordQualification}
                         onChange={(e) => setCoordQualification(e.target.value)}
                         disabled={coordBusy}
@@ -791,7 +794,7 @@ export function AdminPage() {
                         id="coord-experience"
                         type="text"
                         className="field-input"
-                        placeholder="e.g., 13.47 Years"
+                        placeholder="e.g., 8 Years"
                         value={coordExperience}
                         onChange={(e) => setCoordExperience(e.target.value)}
                         disabled={coordBusy}
@@ -805,7 +808,7 @@ export function AdminPage() {
                         id="coord-phone"
                         type="text"
                         className="field-input"
-                        placeholder="e.g., 04562-235352"
+                        placeholder="e.g., 04562-000000"
                         value={coordPhone}
                         onChange={(e) => setCoordPhone(e.target.value)}
                         disabled={coordBusy}
@@ -845,45 +848,45 @@ export function AdminPage() {
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        <th>Name &amp; Details</th>
+                        <th>Name</th>
                         <th>Email</th>
                         <th>Role</th>
-                        <th>Status</th>
                         <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       {coordinators.map((c) => {
                         const isSelf = normalizeEmail(user?.email ?? '') === normalizeEmail(c.email);
-                        const metaParts = [
-                          c.student_roll_number ? `Student (${c.student_roll_number})` : 'Faculty / Coordinator',
-                          c.designation,
-                          c.qualification,
-                          c.experience ? `${c.experience} exp.` : null,
-                          c.phone,
-                        ].filter(Boolean);
                         return (
-                          <tr key={c.email}>
+                          <tr
+                            key={c.email}
+                            className="is-clickable"
+                            onClick={() => setSelectedCoordinator(c)}
+                          >
                             <td>
-                              <strong>{c.full_name}</strong>
-                              <span className="field-hint" style={{ display: 'block', fontSize: '0.76rem' }}>
-                                {metaParts.join(' · ')}
-                              </span>
+                              <button
+                                type="button"
+                                className="admin-team-link-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedCoordinator(c);
+                                }}
+                              >
+                                {c.full_name}
+                              </button>
                             </td>
                             <td>{c.email}</td>
                             <td>{c.role === 'super_admin' ? 'Super Admin' : 'Organizer'}</td>
-                            <td>
-                              <span className={`status-badge ${c.is_active ? 'badge-registered' : 'badge-pending'}`}>
-                                {c.is_active ? 'Active' : 'Pending 1st Login'}
-                              </span>
-                            </td>
                             <td>
                               <button
                                 type="button"
                                 className="btn-danger-soft"
                                 disabled={coordBusy || isSelf}
                                 title={isSelf ? 'You cannot revoke your own admin access' : undefined}
-                                onClick={() => void handleRevokeCoordinator(c.email, c.full_name)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleRevokeCoordinator(c.email, c.full_name);
+                                }}
                               >
                                 {isSelf ? 'You' : 'Revoke'}
                               </button>
@@ -893,7 +896,7 @@ export function AdminPage() {
                       })}
                       {coordinators.length === 0 && (
                         <tr>
-                          <td colSpan={5} style={{ textAlign: 'center', padding: '1.25rem' }}>
+                          <td colSpan={4} style={{ textAlign: 'center', padding: '1.25rem' }}>
                             No coordinator records loaded yet.
                           </td>
                         </tr>
@@ -1103,6 +1106,14 @@ export function AdminPage() {
         members={selectedTeamMembers}
         problem={selectedTeamProblem}
         onClose={() => setSelectedTeamId(null)}
+      />
+
+      <AdminCoordinatorDetailsModal
+        coordinator={selectedCoordinator}
+        currentUserEmail={user?.email}
+        busy={coordBusy}
+        onRevoke={(email, fullName) => void handleRevokeCoordinator(email, fullName)}
+        onClose={() => setSelectedCoordinator(null)}
       />
     </PortalLayout>
   );

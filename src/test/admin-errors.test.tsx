@@ -49,7 +49,7 @@ it('opens team details popup with members and PS on clicking a team without G-Fo
   expect(screen.queryByText(/G-Form/i)).not.toBeInTheDocument();
 });
 
-it('displays and grants faculty coordinator access from the Coordinators tab',async()=>{
+it('displays clean Name, Email, Role, Action rows and opens coordinator profile modal on click',async()=>{
   mock.listCoords.mockResolvedValue([
     {email:'priyanka@mepcoeng.ac.in',full_name:'Dr. G. Priyanka',designation:'AP(Sl.G.)',qualification:'BE, ME, PhD',experience:'13.47 Years',phone:'04562-235352',role:'organizer',is_active:false,user_id:null,student_roll_number:null,created_at:''},
   ]);
@@ -58,8 +58,18 @@ it('displays and grants faculty coordinator access from the Coordinators tab',as
 
   render(<MemoryRouter><AdminPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('tab',{name:'Coordinators'}));
-  expect(await screen.findByText('Dr. G. Priyanka')).toBeInTheDocument();
+  const coordBtn=await screen.findByRole('button',{name:'Dr. G. Priyanka'});
+  // Table stays clean without inline metadata clutter
+  expect(screen.queryByText('13.47 Years')).not.toBeInTheDocument();
+
+  // Clicking the coordinator row/name opens the detailed profile card modal
+  fireEvent.click(coordBtn);
+  expect(screen.getByRole('heading',{name:'Dr. G. Priyanka'})).toBeInTheDocument();
+  expect(screen.getByText('BE, ME, PhD')).toBeInTheDocument();
+  expect(screen.getByText('13.47 Years')).toBeInTheDocument();
+  expect(screen.getByText('04562-235352')).toBeInTheDocument();
   expect(screen.getByText('Pending 1st Login')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Close'}));
 
   fireEvent.change(screen.getByLabelText('Official College Email'),{target:{value:'faculty2@mepcoeng.ac.in'}});
   fireEvent.change(screen.getByLabelText('Full Name'),{target:{value:'Dr. S. Kumar'}});

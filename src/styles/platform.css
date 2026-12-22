@@ -2304,3 +2304,196 @@ body:has(dialog[open]) { overflow-y: hidden; }
     animation: none;
   }
 }
+
+/* =========================================================
+   COORDINATOR PROFILE MODAL (Sky Banner + Stats Capsule)
+   ========================================================= */
+.coordinator-profile-dialog {
+  inline-size: min(440px, calc(100vw - 2rem));
+  padding: 0;
+  border-radius: 28px;
+  border: 1px solid rgba(25, 55, 115, 0.12);
+  background: var(--surface-white);
+  overflow: hidden;
+  box-shadow: 0 26px 64px -16px rgba(15, 39, 92, 0.28);
+}
+
+.coordinator-sky-banner {
+  position: relative;
+  block-size: 122px;
+  background: linear-gradient(180deg, #63a4f5 0%, #99cafd 55%, #d6ebff 100%);
+  overflow: hidden;
+}
+
+.coordinator-sky-clouds {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.coordinator-banner-close {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--ink-primary);
+  font-size: 1.2rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.coordinator-banner-close:hover {
+  background: #ffffff;
+  transform: scale(1.05);
+}
+
+.coordinator-card-body {
+  padding: 0 1.45rem 1.45rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.coordinator-avatar-ring {
+  position: relative;
+  z-index: 2;
+  margin-block-start: -46px;
+  inline-size: 92px;
+  block-size: 92px;
+  padding: 4px;
+  border-radius: 999px;
+  background: conic-gradient(from 135deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b, #10b981, #3b82f6);
+  box-shadow: 0 12px 26px rgba(17, 46, 102, 0.18);
+}
+
+.coordinator-avatar-inner {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f8fbff 0%, #e4efff 100%);
+  border: 3px solid #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-sans);
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1e3a8a;
+}
+
+.coordinator-card-name {
+  margin: 0.85rem 0 0.25rem;
+  font-size: 1.42rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+}
+
+.coordinator-card-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  max-inline-size: 320px;
+}
+
+.coordinator-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-block-start: 0.7rem;
+}
+
+.coordinator-stats-capsule {
+  inline-size: 100%;
+  margin-block-start: 1.05rem;
+  padding: 0.88rem 0.65rem;
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.coordinator-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.16rem;
+  min-inline-size: 0;
+  padding-inline: 0.25rem;
+}
+
+.coordinator-stat-cell:not(:last-child) {
+  border-inline-end: 1px solid #e2e8f0;
+}
+
+.coordinator-stat-cell strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-stat-cell span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.coordinator-email-chip {
+  margin-block-start: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1e56c5;
+  font-size: 0.81rem;
+  font-weight: 600;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.coordinator-modal-actions {
+  inline-size: 100%;
+  margin-block-start: 1.15rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .coordinator-profile-dialog {
+    padding: 0;
+  }
+  .coordinator-card-body {
+    padding: 0 1rem 1.25rem;
+  }
+  .coordinator-stats-capsule {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    padding: 0.85rem;
+  }
+  .coordinator-stat-cell:not(:last-child) {
+    border-inline-end: 0;
+    border-block-end: 1px solid #e2e8f0;
+    padding-block-end: 0.55rem;
+  }
+}
