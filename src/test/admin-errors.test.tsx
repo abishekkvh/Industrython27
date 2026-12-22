@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { member, settings, team } from './fixtures';
 import { ALL_PROBLEMS } from '../data/problems';
 import { AdminPage } from '../pages/AdminPage';
-const mock=vi.hoisted(()=>({snapshot:vi.fn()}));
-vi.mock('../services/api',()=>({fetchAdminSnapshot:mock.snapshot}));
+const mock=vi.hoisted(()=>({snapshot:vi.fn(),listCoords:vi.fn(),grantCoord:vi.fn(),revokeCoord:vi.fn()}));
+vi.mock('../services/api',()=>({fetchAdminSnapshot:mock.snapshot,adminListCoordinators:mock.listCoords,adminGrantCoordinator:mock.grantCoord,adminRevokeCoordinator:mock.revokeCoord}));
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({isAdmin:true,user:null,profile:null})}));
 it('replaces false empty admin state with an error and retry',async()=>{
   mock.snapshot.mockRejectedValueOnce(new Error('Admin query failed')).mockResolvedValue({students:[],teams:[],memberships:[],changeRequests:[],auditLogs:[],settings,resources:[],problems:[]});
@@ -47,4 +47,23 @@ it('opens team details popup with members and PS on clicking a team without G-Fo
   expect(screen.getByText(/Student 1 \(25T001\)/)).toBeInTheDocument();
   expect(screen.getByText(/Student 2 \(25T002\)/)).toBeInTheDocument();
   expect(screen.queryByText(/G-Form/i)).not.toBeInTheDocument();
+});
+
+it('displays and grants faculty coordinator access from the Coordinators tab',async()=>{
+  mock.listCoords.mockResolvedValue([
+    {email:'priyanka@mepcoeng.ac.in',full_name:'Dr. G. Priyanka',designation:'AP(Sl.G.)',qualification:'BE, ME, PhD',experience:'13.47 Years',phone:'04562-235352',role:'organizer',is_active:false,user_id:null,student_roll_number:null,created_at:''},
+  ]);
+  mock.grantCoord.mockResolvedValue({email:'faculty2@mepcoeng.ac.in',full_name:'Dr. S. Kumar',status:'pending_login'});
+  mock.snapshot.mockResolvedValue({students:[],teams:[],memberships:[],changeRequests:[],auditLogs:[],settings,resources:[],problems:[]});
+
+  render(<MemoryRouter><AdminPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('tab',{name:'Coordinators'}));
+  expect(await screen.findByText('Dr. G. Priyanka')).toBeInTheDocument();
+  expect(screen.getByText('Pending 1st Login')).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText('Official College Email'),{target:{value:'faculty2@mepcoeng.ac.in'}});
+  fireEvent.change(screen.getByLabelText('Full Name'),{target:{value:'Dr. S. Kumar'}});
+  fireEvent.click(screen.getByRole('button',{name:'Grant Admin Access'}));
+
+  expect(await screen.findByText(/Dr\. S\. Kumar \(faculty2@mepcoeng\.ac\.in\) is pre-approved/)).toBeInTheDocument();
 });

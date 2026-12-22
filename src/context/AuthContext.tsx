@@ -17,6 +17,7 @@ import {
   signOutUser,
 } from '../services/api';
 import type {
+  AdminProfile,
   AppNotification,
   ChangeRequest,
   EventSettings,
@@ -35,6 +36,7 @@ interface AuthContextValue {
   user: User | null;
   profile: StudentProfile | null;
   isAdmin: boolean;
+  adminProfile?: AdminProfile | null;
   eventSettings: EventSettings | null;
   team: Team | null;
   members: TeamMemberView[];
@@ -74,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
   const [eventSettings, setEventSettings] = useState<EventSettings | null>(() =>
     getCachedEventSettings()
   );
@@ -95,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetUserBoundState = useCallback(() => {
     setProfile(null);
     setIsAdmin(false);
+    setAdminProfile(null);
     setTeam(null);
     setMembers([]);
     setTeamInvitations([]);
@@ -180,6 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let settings: EventSettings | null;
         let myProfile: StudentProfile | null;
         let adminFlag: boolean;
+        let adminProfileValue: AdminProfile | null = null;
         let teamValue: Team | null;
         let membersValue: TeamMemberView[];
         let teamInvitationsValue: TeamInvitationView[];
@@ -192,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           settings = boot.settings;
           myProfile = boot.profile;
           adminFlag = boot.isAdmin;
+          adminProfileValue = boot.adminProfile ?? null;
           teamValue = boot.team;
           membersValue = boot.members;
           teamInvitationsValue = boot.teamInvitations;
@@ -210,6 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           settings = fetchedSettings;
           myProfile = fetchedProfile;
           adminFlag = fetchedAdmin;
+          adminProfileValue = null;
           teamValue = bundle.team;
           membersValue = bundle.members;
           teamInvitationsValue = bundle.teamInvitations;
@@ -224,6 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCachedEventSettings(settings);
         setProfile(myProfile);
         setIsAdmin(adminFlag);
+        setAdminProfile(adminProfileValue);
         setTeam(teamValue);
         setMembers(membersValue);
         setTeamInvitations(teamInvitationsValue);
@@ -506,6 +514,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: session?.user ?? null,
         profile,
         isAdmin,
+        adminProfile,
         eventSettings,
         team,
         members,

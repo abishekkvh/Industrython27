@@ -12,7 +12,10 @@ BEGIN
 END $$;
 GRANT EXECUTE ON FUNCTION public.security_assert(boolean,text), public.security_denied(text,text) TO anon,authenticated;
 CREATE TEMP TABLE security_rpc(signature text, call text, callers text[], category text, mode text);
+INSERT INTO security_rpc VALUES('public.admin_grant_coordinator(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)','SELECT public.admin_grant_coordinator(NULL::TEXT,NULL::TEXT,NULL::TEXT,NULL::TEXT,NULL::TEXT,NULL::TEXT,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
+INSERT INTO security_rpc VALUES('public.admin_list_coordinators()','SELECT public.admin_list_coordinators()',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_review_change_request(UUID, TEXT, TEXT)','SELECT public.admin_review_change_request(NULL::UUID,NULL::TEXT,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
+INSERT INTO security_rpc VALUES('public.admin_revoke_coordinator(TEXT)','SELECT public.admin_revoke_coordinator(NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_set_student_suspended(UUID, BOOLEAN)','SELECT public.admin_set_student_suspended(NULL::UUID,NULL::BOOLEAN)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_set_team_gform_status(UUID, BOOLEAN, TEXT)','SELECT public.admin_set_team_gform_status(NULL::UUID,NULL::BOOLEAN,NULL::TEXT)',ARRAY['authenticated']::text[],'admin','DEFINER');
 INSERT INTO security_rpc VALUES('public.admin_toggle_problem_statement(INTEGER, BOOLEAN)','SELECT public.admin_toggle_problem_statement(NULL::INTEGER,NULL::BOOLEAN)',ARRAY['authenticated']::text[],'admin','DEFINER');

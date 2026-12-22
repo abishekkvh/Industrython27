@@ -241,4 +241,16 @@ SELECT public.test_assert((SELECT year_of_study=1 AND department_code='MCA' FROM
 SELECT (public.create_team('MCA Sprint')).id AS mca_team \gset
 SELECT public.test_assert(EXISTS(SELECT 1 FROM public.teams WHERE id=:'mca_team'), 'MCA 1st year student can create a team');
 SELECT public.test_assert((SELECT (b->'settings'->>'id')='1' AND (b->'profile'->>'department_code')='MCA' AND (b->'team'->>'id')=:'mca_team' AND jsonb_array_length(b->'members')=1 AND NOT (b->>'is_admin')::boolean FROM public.get_my_workspace_bootstrap() b), 'single-RPC workspace bootstrap returns complete MCA team payload');
+
+-- Pre-approved faculty coordinator auto-promotes on first sign-in without a student profile
+RESET ROLE;
+INSERT INTO auth.users(id,email) VALUES ('90000000-0000-0000-0000-000000000001'::uuid, 'priyanka@mepcoeng.ac.in');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '90000000-0000-0000-0000-000000000001', false);
+SELECT public.test_assert((SELECT (b->>'is_admin')::boolean AND (b->'profile') = 'null'::jsonb AND (b->'admin_profile'->>'full_name') = 'Dr. G. Priyanka' AND (b->'admin_profile'->>'designation') = 'AP(Sl.G.)' FROM public.get_my_workspace_bootstrap() b), 'pre-approved faculty email claims admin access without student profile');
+SELECT public.test_assert((public.admin_grant_coordinator('faculty2@mepcoeng.ac.in', 'Dr. R. Faculty', 'Professor', 'PhD', '10 Years', '04562-235000', 'organizer')->>'status') = 'pending_login', 'faculty can pre-approve future coordinator before login');
+SELECT public.test_assert(EXISTS(SELECT 1 FROM jsonb_array_elements(public.admin_list_coordinators()) c WHERE c->>'email' = 'faculty2@mepcoeng.ac.in' AND NOT (c->>'is_active')::boolean), 'pending faculty coordinator appears in coordinator list');
+SELECT public.admin_revoke_coordinator('faculty2@mepcoeng.ac.in');
+SELECT public.test_assert(NOT EXISTS(SELECT 1 FROM jsonb_array_elements(public.admin_list_coordinators()) c WHERE c->>'email' = 'faculty2@mepcoeng.ac.in'), 'revoked faculty coordinator removed cleanly');
+SELECT public.test_fails($q$SELECT public.admin_revoke_coordinator('priyanka@mepcoeng.ac.in')$q$, 'cannot revoke your own');
 ROLLBACK;

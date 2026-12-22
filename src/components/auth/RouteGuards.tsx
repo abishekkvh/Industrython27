@@ -61,13 +61,14 @@ export function ProtectedStudentRoute() {
 }
 
 export function ProfileCompletedRoute() {
-  const { loading, stateError, user, profile } = useAuth();
+  const { loading, stateError, user, profile, isAdmin } = useAuth();
 
   if (loading) return <LoadingShell />;
   if (stateError) return <WorkspaceError />;
   if (!user) return <Navigate to="/login" replace />;
 
   if (!profile?.roll_number) {
+    if (isAdmin) return <Navigate to="/admin" replace />;
     return <Navigate to="/complete-profile" replace />;
   }
 

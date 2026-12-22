@@ -5,6 +5,7 @@ import { buildStudentsWorkbookSheets, buildTeamsWorkbookSheets } from '../lib/ad
 import { downloadExcel } from '../lib/excel';
 import { invalidateReferenceCache } from '../lib/referenceCache';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import {
   downloadCsv,
   formatISTDateTime,
@@ -12,7 +13,8 @@ import {
   getErrorMessage,
   toISTDateTimeLocal,
 } from '../lib/format';
-import { normalizeEmail, normalizeRollNumber } from '../lib/validation';
+import { isAllowedMepcoEmail, normalizeEmail, normalizeRollNumber } from '../lib/validation';
+import * as api from '../services/api';
 import {
   adminImportRosterRows,
   adminReviewChangeRequest,
@@ -25,6 +27,7 @@ import {
 import type {
   AuditLogEntry,
   ChangeRequest,
+  CoordinatorRecord,
   EventSettings,
   OfficialResource,
   ProblemStatement,
@@ -33,7 +36,7 @@ import type {
   TeamMemberView,
 } from '../types/database';
 
-type AdminTab = 'teams' | 'students' | 'requests' | 'event' | 'resources' | 'audit';
+type AdminTab = 'teams' | 'students' | 'requests' | 'coordinators' | 'event' | 'resources' | 'audit';
 
 interface AdminSnapshot {
   students: StudentProfile[];
@@ -47,7 +50,9 @@ interface AdminSnapshot {
 }
 
 export function AdminPage() {
+  const { user } = useAuth();
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
+  const [coordinators, setCoordinators] = useState<CoordinatorRecord[]>([]);
   const { showSuccess, showError } = useToast();
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('teams');
@@ -65,12 +70,29 @@ export function AdminPage() {
   const [rosterCsv, setRosterCsv] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
+  const [coordEmail, setCoordEmail] = useState('');
+  const [coordName, setCoordName] = useState('');
+  const [coordDesignation, setCoordDesignation] = useState('');
+  const [coordQualification, setCoordQualification] = useState('');
+  const [coordExperience, setCoordExperience] = useState('');
+  const [coordPhone, setCoordPhone] = useState('');
+  const [coordRole, setCoordRole] = useState<'organizer' | 'super_admin'>('organizer');
+  const [coordBusy, setCoordBusy] = useState(false);
+
   const loadSnapshot = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchAdminSnapshot();
+      const listCoordsFn =
+        'adminListCoordinators' in api && typeof api.adminListCoordinators === 'function'
+          ? api.adminListCoordinators
+          : null;
+      const [data, coords] = await Promise.all([
+        fetchAdminSnapshot(),
+        listCoordsFn ? Promise.resolve(listCoordsFn()).catch(() => []) : Promise.resolve([]),
+      ]);
       setSnapshot(data);
+      setCoordinators(coords);
       if (data.settings) {
         setRegEnabled(data.settings.registration_enabled);
         setOpensAt(toISTDateTimeLocal(data.settings.registration_opens_at));
@@ -218,6 +240,91 @@ export function AdminPage() {
       setInfoMsg(`Imported/updated ${count} roster records.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to import roster rows.');
+    }
+  };
+
+  const handleGrantCoordinator = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    const email = normalizeEmail(coordEmail);
+    const fullName = coordName.trim();
+    if (!isAllowedMepcoEmail(email)) {
+      const msg = 'Enter an official @mepcoeng.ac.in email address.';
+      setErrorMsg(msg);
+      showError('Invalid Email', msg);
+      return;
+    }
+    if (fullName.length < 2 || fullName.length > 80) {
+      const msg = 'Enter a coordinator name between 2 and 80 characters.';
+      setErrorMsg(msg);
+      showError('Invalid Name', msg);
+      return;
+    }
+
+    const grantFn =
+      'adminGrantCoordinator' in api && typeof api.adminGrantCoordinator === 'function'
+        ? api.adminGrantCoordinator
+        : null;
+    if (!grantFn) return;
+
+    setCoordBusy(true);
+    try {
+      const res = await grantFn({
+        email,
+        full_name: fullName,
+        designation: coordDesignation,
+        qualification: coordQualification,
+        experience: coordExperience,
+        phone: coordPhone,
+        role: coordRole,
+      });
+      setCoordEmail('');
+      setCoordName('');
+      setCoordDesignation('');
+      setCoordQualification('');
+      setCoordExperience('');
+      setCoordPhone('');
+      setCoordRole('organizer');
+      await loadSnapshot();
+      const statusText =
+        res.status === 'active'
+          ? `${res.full_name} (${res.email}) now has active admin access.`
+          : `${res.full_name} (${res.email}) is pre-approved and will enter Admin automatically on first Google login.`;
+      setInfoMsg(statusText);
+      showSuccess('Coordinator Saved!', statusText);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to add coordinator.');
+      setErrorMsg(msg);
+      showError('Coordinator Update Failed', msg);
+    } finally {
+      setCoordBusy(false);
+    }
+  };
+
+  const handleRevokeCoordinator = async (email: string, fullName: string) => {
+    const revokeFn =
+      'adminRevokeCoordinator' in api && typeof api.adminRevokeCoordinator === 'function'
+        ? api.adminRevokeCoordinator
+        : null;
+    if (!revokeFn) return;
+
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setCoordBusy(true);
+    try {
+      await revokeFn(email);
+      await loadSnapshot();
+      const msg = `Revoked admin access for ${fullName} (${email}).`;
+      setInfoMsg(msg);
+      showSuccess('Coordinator Removed', msg);
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to remove coordinator.');
+      setErrorMsg(msg);
+      showError('Action Failed', msg);
+    } finally {
+      setCoordBusy(false);
     }
   };
 
@@ -403,6 +510,7 @@ export function AdminPage() {
             ['teams', 'Teams'],
             ['students', 'Students'],
             ['requests', 'Change Requests'],
+            ['coordinators', 'Coordinators'],
             ['event', 'Window & PS'],
             ['resources', 'Resources & Roster'],
             ['audit', 'Audit Logs'],
@@ -599,6 +707,201 @@ export function AdminPage() {
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {activeTab === 'coordinators' && (
+            <div className="dash-grid">
+              <div className="portal-card dash-col-5">
+                <h2>Add Faculty / Coordinator Admin</h2>
+                <p className="field-hint" style={{ marginTop: '0.35rem' }}>
+                  Pre-approve any <code>@mepcoeng.ac.in</code> teacher or coordinator. If they haven&apos;t signed in yet, they skip student onboarding and land directly in Admin on first Google login.
+                </p>
+
+                <form onSubmit={handleGrantCoordinator} style={{ marginTop: '1rem' }}>
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="coord-email">
+                      Official College Email
+                    </label>
+                    <input
+                      id="coord-email"
+                      type="email"
+                      className="field-input"
+                      placeholder="name@mepcoeng.ac.in"
+                      value={coordEmail}
+                      onChange={(e) => setCoordEmail(e.target.value)}
+                      disabled={coordBusy}
+                      required
+                    />
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="coord-name">
+                      Full Name
+                    </label>
+                    <input
+                      id="coord-name"
+                      type="text"
+                      className="field-input"
+                      placeholder="e.g., Dr. G. Priyanka"
+                      value={coordName}
+                      onChange={(e) => setCoordName(e.target.value)}
+                      disabled={coordBusy}
+                      required
+                    />
+                  </div>
+
+                  <div className="onboarding-two-col">
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="coord-designation">
+                        Designation
+                      </label>
+                      <input
+                        id="coord-designation"
+                        type="text"
+                        className="field-input"
+                        placeholder="e.g., AP(Sl.G.)"
+                        value={coordDesignation}
+                        onChange={(e) => setCoordDesignation(e.target.value)}
+                        disabled={coordBusy}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="coord-qualification">
+                        Qualification
+                      </label>
+                      <input
+                        id="coord-qualification"
+                        type="text"
+                        className="field-input"
+                        placeholder="e.g., BE, ME, PhD"
+                        value={coordQualification}
+                        onChange={(e) => setCoordQualification(e.target.value)}
+                        disabled={coordBusy}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="onboarding-two-col">
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="coord-experience">
+                        Teaching Exp.
+                      </label>
+                      <input
+                        id="coord-experience"
+                        type="text"
+                        className="field-input"
+                        placeholder="e.g., 13.47 Years"
+                        value={coordExperience}
+                        onChange={(e) => setCoordExperience(e.target.value)}
+                        disabled={coordBusy}
+                      />
+                    </div>
+                    <div className="field-group">
+                      <label className="field-label" htmlFor="coord-phone">
+                        Phone / Extension
+                      </label>
+                      <input
+                        id="coord-phone"
+                        type="text"
+                        className="field-input"
+                        placeholder="e.g., 04562-235352"
+                        value={coordPhone}
+                        onChange={(e) => setCoordPhone(e.target.value)}
+                        disabled={coordBusy}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="coord-role">
+                      Admin Role
+                    </label>
+                    <select
+                      id="coord-role"
+                      className="field-select"
+                      value={coordRole}
+                      onChange={(e) => setCoordRole(e.target.value as 'organizer' | 'super_admin')}
+                      disabled={coordBusy}
+                    >
+                      <option value="organizer">Organizer (Coordinator Console)</option>
+                      <option value="super_admin">Super Admin</option>
+                    </select>
+                  </div>
+
+                  <button type="submit" className="btn-primary-blue" disabled={coordBusy}>
+                    {coordBusy ? 'Saving...' : 'Grant Admin Access'}
+                  </button>
+                </form>
+              </div>
+
+              <div className="portal-card dash-col-7">
+                <div className="portal-card-head">
+                  <h2>Faculty &amp; Student Coordinators</h2>
+                  <span className="status-badge badge-pending">{coordinators.length} Listed</span>
+                </div>
+
+                <div className="admin-table-wrap" role="region" aria-label="Coordinators table" tabIndex={0}>
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Name &amp; Details</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {coordinators.map((c) => {
+                        const isSelf = normalizeEmail(user?.email ?? '') === normalizeEmail(c.email);
+                        const metaParts = [
+                          c.student_roll_number ? `Student (${c.student_roll_number})` : 'Faculty / Coordinator',
+                          c.designation,
+                          c.qualification,
+                          c.experience ? `${c.experience} exp.` : null,
+                          c.phone,
+                        ].filter(Boolean);
+                        return (
+                          <tr key={c.email}>
+                            <td>
+                              <strong>{c.full_name}</strong>
+                              <span className="field-hint" style={{ display: 'block', fontSize: '0.76rem' }}>
+                                {metaParts.join(' · ')}
+                              </span>
+                            </td>
+                            <td>{c.email}</td>
+                            <td>{c.role === 'super_admin' ? 'Super Admin' : 'Organizer'}</td>
+                            <td>
+                              <span className={`status-badge ${c.is_active ? 'badge-registered' : 'badge-pending'}`}>
+                                {c.is_active ? 'Active' : 'Pending 1st Login'}
+                              </span>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-danger-soft"
+                                disabled={coordBusy || isSelf}
+                                title={isSelf ? 'You cannot revoke your own admin access' : undefined}
+                                onClick={() => void handleRevokeCoordinator(c.email, c.full_name)}
+                              >
+                                {isSelf ? 'You' : 'Revoke'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {coordinators.length === 0 && (
+                        <tr>
+                          <td colSpan={5} style={{ textAlign: 'center', padding: '1.25rem' }}>
+                            No coordinator records loaded yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
 

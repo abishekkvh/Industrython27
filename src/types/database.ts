@@ -208,3 +208,26 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
 }
+
+export interface AdminProfile {
+  full_name: string;
+  designation: string | null;
+  qualification: string | null;
+  experience: string | null;
+  phone: string | null;
+  role: 'super_admin' | 'organizer';
+}
+
+export interface CoordinatorRecord {
+  email: string;
+  full_name: string;
+  designation: string | null;
+  qualification: string | null;
+  experience: string | null;
+  phone: string | null;
+  role: 'super_admin' | 'organizer';
+  is_active: boolean;
+  user_id: string | null;
+  student_roll_number: string | null;
+  created_at: string;
+}

@@ -11,7 +11,7 @@ interface PortalLayoutProps {
 }
 
 export function PortalLayout({ children }: PortalLayoutProps) {
-  const { user, profile, isAdmin, logout } = useAuth();
+  const { user, profile, isAdmin, adminProfile, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -41,7 +41,12 @@ export function PortalLayout({ children }: PortalLayoutProps) {
     (user?.user_metadata?.picture as string | undefined) ||
     null;
 
-  const displayName = profile?.full_name || (user?.user_metadata?.full_name as string | undefined) || 'Student';
+  const isFacultyCoordinator = isAdmin && !profile?.roll_number;
+  const displayName =
+    profile?.full_name ||
+    adminProfile?.full_name ||
+    (user?.user_metadata?.full_name as string | undefined) ||
+    (isFacultyCoordinator ? 'Faculty Coordinator' : 'Student');
 
   return (
     <div className="portal-page">
@@ -61,12 +66,16 @@ export function PortalLayout({ children }: PortalLayoutProps) {
             <NavLink to="/" end className={navClass}>
               Event Home
             </NavLink>
-            <NavLink to="/dashboard" className={navClass}>
-              Dashboard
-            </NavLink>
-            <NavLink to="/team" className={navClass}>
-              My Team
-            </NavLink>
+            {!isFacultyCoordinator && (
+              <>
+                <NavLink to="/dashboard" className={navClass}>
+                  Dashboard
+                </NavLink>
+                <NavLink to="/team" className={navClass}>
+                  My Team
+                </NavLink>
+              </>
+            )}
             {isAdmin && (
               <NavLink to="/admin" className={navClass}>
                 Admin
@@ -108,13 +117,18 @@ export function PortalLayout({ children }: PortalLayoutProps) {
                   <div className="profile-dropdown-head">
                     <strong>{displayName}</strong>
                     <span>{user?.email ?? ''}</span>
-                    {profile?.roll_number && (
+                    {profile?.roll_number ? (
                       <div className="profile-dropdown-meta">
                         {profile.roll_number} &bull; {profile.department_code} &bull;{' '}
                         {formatStudyYear(profile.year_of_study)}
                         {profile.section_code ? ` · Sec ${profile.section_code}` : ''}
                       </div>
-                    )}
+                    ) : isFacultyCoordinator ? (
+                      <div className="profile-dropdown-meta">
+                        {[adminProfile?.designation, adminProfile?.qualification].filter(Boolean).join(' · ') ||
+                          'Faculty Coordinator'}
+                      </div>
+                    ) : null}
                   </div>
                   <button
                     type="button"
@@ -133,13 +147,26 @@ export function PortalLayout({ children }: PortalLayoutProps) {
       </header>
 
       {mobileMenuOpen && <WorkspaceDialog title="Your Mission Control" className="portal-mobile-sheet" onClose={() => setMobileMenuOpen(false)}>
-        <div className="mobile-profile-summary"><span className="status-badge badge-draft">Student profile</span><strong>{displayName}</strong><span>{user?.email}</span>
-          {profile && <span>{profile.roll_number} · {profile.department_code} · Year {profile.year_of_study} · Sec {profile.section_code}</span>}
+        <div className="mobile-profile-summary">
+          <span className="status-badge badge-draft">
+            {isFacultyCoordinator ? 'Faculty Coordinator' : 'Student profile'}
+          </span>
+          <strong>{displayName}</strong>
+          <span>{user?.email}</span>
+          {profile?.roll_number ? (
+            <span>{profile.roll_number} · {profile.department_code} · Year {profile.year_of_study} · Sec {profile.section_code}</span>
+          ) : isFacultyCoordinator && (adminProfile?.designation || adminProfile?.qualification) ? (
+            <span>{[adminProfile.designation, adminProfile.qualification].filter(Boolean).join(' · ')}</span>
+          ) : null}
         </div>
         <nav className="mobile-portal-nav" aria-label="Mobile portal navigation">
           <NavLink to="/" end className={navClass} onClick={() => setMobileMenuOpen(false)}>Event Home</NavLink>
-          <NavLink to="/dashboard" className={navClass} onClick={() => setMobileMenuOpen(false)}>Dashboard</NavLink>
-          <NavLink to="/team" className={navClass} onClick={() => setMobileMenuOpen(false)}>My Team</NavLink>
+          {!isFacultyCoordinator && (
+            <>
+              <NavLink to="/dashboard" className={navClass} onClick={() => setMobileMenuOpen(false)}>Dashboard</NavLink>
+              <NavLink to="/team" className={navClass} onClick={() => setMobileMenuOpen(false)}>My Team</NavLink>
+            </>
+          )}
           {isAdmin && <NavLink to="/admin" className={navClass} onClick={() => setMobileMenuOpen(false)}>Admin</NavLink>}
         </nav>
         <button type="button" className="profile-dropdown-signout" onClick={() => void handleLogout()}>Sign out</button>

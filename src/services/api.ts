@@ -5,10 +5,12 @@ import { normalizeRollNumber } from '../lib/validation';
 import type {
   AcademicDepartment,
   AcademicSection,
+  AdminProfile,
   AppNotification,
   AuditLogEntry,
   ChangeRequest,
   ChangeRequestType,
+  CoordinatorRecord,
   EventSettings,
   InviteePreview,
   OfficialResource,
@@ -366,6 +368,7 @@ export interface WorkspaceBootstrap {
   settings: EventSettings | null;
   profile: StudentProfile | null;
   isAdmin: boolean;
+  adminProfile: AdminProfile | null;
   team: Team | null;
   members: TeamMemberView[];
   teamInvitations: TeamInvitationView[];
@@ -391,6 +394,7 @@ export async function fetchMyWorkspaceBootstrap(userId: string): Promise<Workspa
       settings: null,
       profile: null,
       isAdmin: false,
+      adminProfile: null,
       team: null,
       members: [],
       teamInvitations: [],
@@ -407,6 +411,7 @@ export async function fetchMyWorkspaceBootstrap(userId: string): Promise<Workspa
       settings: (payload.settings as EventSettings | null) ?? null,
       profile: (payload.profile as StudentProfile | null) ?? null,
       isAdmin: payload.is_admin === true,
+      adminProfile: (payload.admin_profile as AdminProfile | null) ?? null,
       team: (payload.team as Team | null) ?? null,
       members: (payload.members as TeamMemberView[]) ?? [],
       teamInvitations: (payload.team_invitations as TeamInvitationView[]) ?? [],
@@ -435,6 +440,7 @@ export async function fetchMyWorkspaceBootstrap(userId: string): Promise<Workspa
     settings,
     profile,
     isAdmin,
+    adminProfile: null,
     team: bundle.team,
     members: bundle.members,
     teamInvitations: bundle.teamInvitations,
@@ -675,5 +681,48 @@ export async function renameDraftTeam(teamId: string, teamName: string): Promise
 
 export async function disbandDraftTeam(teamId: string): Promise<void> {
   const { error } = await requireSupabase().rpc('disband_draft_team', { p_team_id: teamId });
+  if (error) throw error;
+}
+
+export async function adminListCoordinators(): Promise<CoordinatorRecord[]> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('admin_list_coordinators');
+  if (error) {
+    if (error.code === 'PGRST202' || /admin_list_coordinators/i.test(error.message ?? '')) {
+      return [];
+    }
+    throw error;
+  }
+  return (data as CoordinatorRecord[]) ?? [];
+}
+
+export async function adminGrantCoordinator(payload: {
+  email: string;
+  full_name: string;
+  designation?: string;
+  qualification?: string;
+  experience?: string;
+  phone?: string;
+  role?: 'organizer' | 'super_admin';
+}): Promise<{ email: string; full_name: string; status: 'active' | 'pending_login' }> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc('admin_grant_coordinator', {
+    p_email: payload.email.trim().toLowerCase(),
+    p_full_name: payload.full_name.trim(),
+    p_designation: payload.designation?.trim() || null,
+    p_qualification: payload.qualification?.trim() || null,
+    p_experience: payload.experience?.trim() || null,
+    p_phone: payload.phone?.trim() || null,
+    p_role: payload.role ?? 'organizer',
+  });
+  if (error) throw error;
+  return data as { email: string; full_name: string; status: 'active' | 'pending_login' };
+}
+
+export async function adminRevokeCoordinator(email: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.rpc('admin_revoke_coordinator', {
+    p_email: email.trim().toLowerCase(),
+  });
   if (error) throw error;
 }

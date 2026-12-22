@@ -17,7 +17,7 @@ import { completeStudentProfile } from '../services/api';
 import type { AcademicDepartment, AcademicSection } from '../types/database';
 
 export function CompleteProfilePage() {
-  const { user, profile, refreshUserState } = useAuth();
+  const { user, profile, isAdmin, refreshUserState } = useAuth();
   const navigate = useNavigate();
 
   const [departments, setDepartments] = useState<AcademicDepartment[]>(() =>
@@ -78,6 +78,10 @@ export function CompleteProfilePage() {
       active = false;
     };
   }, []);
+
+  if (isAdmin && !profile?.roll_number) {
+    return <Navigate to="/admin" replace />;
+  }
 
   if (profile?.roll_number) {
     return <Navigate to="/dashboard" replace />;

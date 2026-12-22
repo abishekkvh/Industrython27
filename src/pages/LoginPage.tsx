@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { signInWithGoogle } from '../services/api';
 
 export function LoginPage() {
-  const { user, profile, authError, clearAuthError } = useAuth();
+  const { user, profile, isAdmin, authError, clearAuthError } = useAuth();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from ?? '/dashboard';
 
@@ -15,6 +15,9 @@ export function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (user) {
+    if (isAdmin && !profile?.roll_number) {
+      return <Navigate to={fromPath.startsWith('/admin') ? fromPath : '/admin'} replace />;
+    }
     if (profile?.roll_number) {
       return <Navigate to={fromPath} replace />;
     }
